@@ -8698,6 +8698,30 @@ app.get('/api/cue-sheets/:id/cues', async (req, res) => {
       ? await _pgRetry(`SELECT id, cue_id, mismatch_name FROM cue_writer_flags WHERE cue_id = ANY($1::int[])`, [cueIds], 'cue-sheets writer flags')
       : { rows: [] }
 
+    // Publisher-side check for titles HAUS sold outright to A&E (added
+    // 2026-11-18, Erik: "a&e owns those songs outright with the composer" --
+    // the writer/composer side is unaffected by the sale, only the publisher
+    // is. Convention confirmed by Erik: any sku_root ending in X/x is one of
+    // these (94 titles currently, all also carry a "SOLD TO A&E" note in
+    // titles.description -- see audit-ae-matches-20261118.js). The correct
+    // publisher for these is the "A&E Outright" deal (see
+    // create-ae-outright-deal-20261118.js), NOT deal_id=2 -- that's a
+    // different, unrelated 50/50 co-pub deal that happens to use the same 3
+    // publisher entities (Code Blue/Beat Street/Undercover Cues) at a
+    // different percentage. Looked up by deal NAME, not a hardcoded
+    // deal_id, since the id is assigned whenever that script is actually run
+    // and shouldn't be guessed here.
+    const aeCueIds = cuesRes.rows.filter(c => /x$/i.test(c.matched_sku_root || '')).map(c => c.id)
+    const aePublishersRes = aeCueIds.length
+      ? await _pgRetry(
+          `SELECT dp.publisher_name, dp.pro, dp.split_pct, dp.ipi
+           FROM deal_publishers dp JOIN deals d ON d.deal_id = dp.deal_id
+           WHERE d.name = 'A&E Outright'`,
+          [], 'cue-sheets A&E outright publishers'
+        )
+      : { rows: [] }
+    const aeCueIdSet = new Set(aeCueIds)
+
     const partiesByCue = {}
     for (const p of partiesRes.rows) (partiesByCue[p.cue_id] ||= []).push(p)
     const writersByTeam = {}
@@ -8710,6 +8734,8 @@ app.get('/api/cue-sheets/:id/cues', async (req, res) => {
       parties: partiesByCue[c.id] || [],
       catalogWriters: c.matched_team_id ? (writersByTeam[c.matched_team_id] || []) : [],
       flags: flagsByCue[c.id] || [],   // [{id, name}] -- open writer-mismatch flags on this cue
+      isAEOutright: aeCueIdSet.has(c.id),
+      catalogPublishers: aeCueIdSet.has(c.id) ? aePublishersRes.rows : [],
     }))
     res.json({ ok: true, cues, episode, siblingSheets })
   } catch (e) { res.json({ ok: false, error: e.message }) }

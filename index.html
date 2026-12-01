@@ -9633,6 +9633,40 @@ function splitsMismatch(cue) {
   return { missingFromCatalog, missingFromCueSheet }
 }
 
+// Publisher-side check for titles HAUS sold outright to A&E (added
+// 2026-11-18, Erik: "a&e owns those songs outright with the composer" --
+// only the publisher changes, the writer/composer side is untouched, so
+// this is deliberately separate from splitsMismatch() above, not a shared
+// function with it. Only ever runs for a cue the server already flagged
+// isAEOutright (matched_sku_root ends in X -- see api.js's /cues route);
+// everything else returns null, same as splitsMismatch() with no
+// matched_sku_root. Compares reported publisher-role (role 'E') parties
+// against cue.catalogPublishers (the "A&E Outright" deal's publishers, 100%
+// each by PRO -- see create-ae-outright-deal-20261118.js), both by name AND
+// by split_pct where a name does match, since the whole point here is that
+// the cue sheet likely still shows the OLD 100%-to-HAUS split rather than
+// the correct post-sale split.
+function publisherSplitsMismatch(cue) {
+  if (!cue.isAEOutright) return null
+  const reported = (cue.parties || []).filter(p => (p.role || '').trim().toUpperCase() === 'E')
+  const expected = cue.catalogPublishers || []
+  const normName = n => (n || '').trim().toLowerCase()
+  const expectedByName = new Map(expected.map(e => [normName(e.publisher_name), e]))
+  const reportedNames = new Set(reported.map(p => normName(p.name)))
+
+  const missingFromCatalog = reported.filter(p => !expectedByName.has(normName(p.name))).map(p => p.name)
+  const missingFromCueSheet = expected.filter(e => !reportedNames.has(normName(e.publisher_name))).map(e => e.publisher_name)
+  const pctMismatches = []
+  for (const p of reported) {
+    const match = expectedByName.get(normName(p.name))
+    if (match && p.split_pct != null && match.split_pct != null && Number(p.split_pct) !== Number(match.split_pct)) {
+      pctMismatches.push({ name: p.name, reportedPct: p.split_pct, expectedPct: match.split_pct })
+    }
+  }
+  if (!missingFromCatalog.length && !missingFromCueSheet.length && !pctMismatches.length) return null
+  return { missingFromCatalog, missingFromCueSheet, pctMismatches }
+}
+
 // Per-mismatched-name quick-fix controls (added 2026-11-17, Erik: "we need a
 // faster way to build aliases ... we also need a flag button if something is
 // truly not right"). For a name reported on the cue sheet but not matched on
@@ -9674,6 +9708,24 @@ function renderMismatchCell(cue, mismatch) {
   `
 }
 
+// Publisher-side display for A&E-outright titles (added 2026-11-18, see
+// publisherSplitsMismatch() above for what's being compared and why). No
+// alias/flag actions here -- unlike the writer mismatch cell, there's no
+// naming-variant case to alias, and the "Flag song" button already on every
+// row covers sending this for review. Purely informational: shows what the
+// cue sheet reports vs. what the A&E Outright deal says it should be.
+function renderPublisherMismatch(pubMismatch) {
+  if (!pubMismatch) return ''
+  const { missingFromCatalog, missingFromCueSheet, pctMismatches } = pubMismatch
+  return `
+    <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)">
+      <div style="font-size:10px;color:#6a5acd;font-weight:600">Publisher (A&E Outright title):</div>
+      ${missingFromCatalog.length ? `<div style="font-size:10px;color:#c0392b">Reports ${missingFromCatalog.map(esc).join(', ')} -- not A&E's publisher</div>` : ''}
+      ${missingFromCueSheet.length ? `<div style="font-size:10px;color:#c0392b">Missing expected publisher: ${missingFromCueSheet.map(esc).join(', ')}</div>` : ''}
+      ${pctMismatches.map(m => `<div style="font-size:10px;color:#c0392b">${esc(m.name)}: cue sheet says ${m.reportedPct}%, should be ${m.expectedPct}%</div>`).join('')}
+    </div>`
+}
+
 function renderCueSheetCues(cues, episode, siblingSheets) {
   const detail = document.getElementById('cuesheet-detail')
   const siblingBanner = (siblingSheets && siblingSheets.length)
@@ -9686,6 +9738,7 @@ function renderCueSheetCues(cues, episode, siblingSheets) {
 
   const rows = cues.map(cue => {
     const mismatch = splitsMismatch(cue)
+    const pubMismatch = publisherSplitsMismatch(cue)
     const statusColor = {
       confirmed: '#2e7d32', matched: '#2e7d32', suggested: '#b8860b',
       ambiguous: '#c0392b', unmatched: '#c0392b', rejected: '#777',
@@ -9715,6 +9768,7 @@ function renderCueSheetCues(cues, episode, siblingSheets) {
         <td style="padding:8px;font-size:11px;max-width:260px">
           ${onFileParties}
           ${renderMismatchCell(cue, mismatch)}
+          ${renderPublisherMismatch(pubMismatch)}
         </td>
         <td style="padding:8px;font-size:11px;font-weight:600;color:${statusColor}">${cue.match_status}</td>
         <td style="padding:8px;white-space:nowrap">
