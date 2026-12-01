@@ -9440,8 +9440,8 @@ function renderCueSheetList() {
         <div style="font-size:10px;color:#4b5a5e;margin-top:2px">${esc(cs.source_filename)} · fmt ${cs.format}</div>
         <div style="font-size:10px;color:#4b5a5e;margin-top:4px;display:flex;align-items:center;gap:8px">
           <span>${cs.cue_count} cues · ${cs.confirmed_count} confirmed
-          ${warn > 0 ? `<span style="color:#c0392b"> · ${warn} need review</span>` : ''}
-          ${parseInt(cs.sibling_sheet_count) > 0 ? ` <i class="ti ti-copy" style="color:#c0392b" title="${cs.sibling_sheet_count} other cue sheet(s) on file for this same episode -- check this isn't a duplicate import under a different filename"></i>` : ''}</span>
+          ${warn > 0 ? `<span style="color:#c0392b"> · ${warn} need review</span>` : ''}</span>
+          ${parseInt(cs.sibling_sheet_count) > 0 ? `<i class="ti ti-copy" style="color:#c0392b" title="${cs.sibling_sheet_count} other cue sheet(s) on file for this same episode -- check this isn't a duplicate import under a different filename"></i>` : ''}
           ${currentUser?.role === 'admin' ? `<button title="Delete cue sheet" onclick="event.stopPropagation();deleteCueSheet(${cs.id})"
             style="margin-left:auto;background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 4px;flex-shrink:0"
             onmouseenter="this.style.color='#e53'" onmouseleave="this.style.color='var(--text3)'"><i class="ti ti-trash"></i></button>` : ''}
@@ -9450,6 +9450,10 @@ function renderCueSheetList() {
   }).join('')
 }
 
+// 2026-11-18: swapped the native confirm() for appConfirm() (same cue sheet
+// UI cleanup as the folder-import work) -- same guard, just the in-app
+// modal instead of a browser-native dialog. Called from both the sidebar
+// trash icon and the detail-pane Delete button below.
 async function deleteCueSheet(id) {
   if (!(await appConfirm('Delete this cue sheet and all its matched cues? This cannot be undone.', { confirmLabel: 'Delete', danger: true }))) return
   const r = await fetch(`/api/cue-sheets/${id}`, { method: 'DELETE' }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
@@ -9810,6 +9814,12 @@ function renderPublisherMismatch(pubMismatch) {
 
 function renderCueSheetCues(cues, episode, siblingSheets) {
   const detail = document.getElementById('cuesheet-detail')
+  // Upgraded 2026-11-18 (Erik: "better flagging of the same episode being
+  // imported multiple times") from a neutral info-styled note to a visible
+  // warning -- this does NOT mean every sibling here is a mistake (a PRO's
+  // own export vs. the production company's internal log genuinely can
+  // both cover one real episode), but it's exactly the situation a human
+  // needs to actually notice and judge, not a passive footnote.
   const siblingBanner = (siblingSheets && siblingSheets.length)
     ? `<div style="background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.3);border-radius:6px;padding:8px 10px;font-size:12px;color:#c0392b;margin-bottom:10px">
          <i class="ti ti-alert-triangle"></i> This episode${episode?.episode_num ? ` (${esc(episode.episode_num)})` : ''} has ${siblingSheets.length} other cue sheet source${siblingSheets.length === 1 ? '' : 's'} on file -- check this isn't the same thing re-imported under a different filename:
@@ -9869,6 +9879,11 @@ function renderCueSheetCues(cues, episode, siblingSheets) {
   // doesn't force a scroll back to the top just to confirm. Reuses
   // confirmSelectedCues()'s batch-confirm logic (single re-render, one
   // summary toast) rather than duplicating it.
+  // Delete button (added 2026-11-18, Erik: "i need a delete cue sheet
+  // button" -- the existing one lived only as a small trash icon in the
+  // sidebar list; this adds the same action, visibly, in the open detail
+  // view). Reuses deleteCueSheet() -- same admin gate, same appConfirm
+  // guard, same cascade-delete route -- not a second delete path.
   const toolbar = `
     <div style="display:flex;align-items:center;gap:10px;margin:8px 0">
       <button class="btn btn-primary" style="font-size:12px;padding:5px 10px" onclick="confirmAllCues()" ${confirmableCount === 0 ? 'disabled' : ''}>Confirm all (${confirmableCount})</button>
