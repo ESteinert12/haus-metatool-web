@@ -16892,7 +16892,7 @@ async function executeIntake(snapshot = null) {
     // Delete the empty dest folder and throw — staging stays intact for retry.
     if (dedupedMap.length > 0 && renamedFiles.length === 0) {
       await window.haus.shell.exec(`rmdir "${destDir}"`)  // rmdir, not rm -rf: refuses if anything did land there
-      throw new Error(`No files could be copied for "${title}".\n\nFiles may not be fully synced from Dropbox — wait for the Dropbox sync icon to clear, then try again.\n\nThe staging folder has been preserved for retry.`)
+      throw new Error(`No files could be copied for "${title}".\n\nFiles may not be fully synced from Dropbox — wait for the Dropbox sync icon to clear, then try again.\n\nThe staging folder has been preserved for retry.\n\nFirst error: ${cpFailed[0] || 'unknown'}`)
     }
     // A partial copy used to proceed: the track got a SKU, rows for whatever
     // landed, and a green tick, while quietly shipping without some of its
