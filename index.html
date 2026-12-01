@@ -1145,10 +1145,12 @@ webview{flex:1;border:none}
       <span style="font-size:11px;color:#4b5a5e">Import cue sheets from production companies/PROs, match against the catalog, verify splits.</span>
       <div style="flex:1"></div>
       <input type="file" id="cuesheet-file-input" accept=".csv,.xlsx,.xlsm" multiple style="display:none" onchange="cueSheetFilesSelected(this.files)">
+      <input type="file" id="cuesheet-folder-input" webkitdirectory multiple style="display:none" onchange="cueSheetFolderSelected(this.files)">
       <button class="btn" onclick="renderWriterFlagsPanel()" title="Writer-splits mismatches flagged as a real problem, not a naming variant">
         <i class="ti ti-flag"></i> Flagged
         <span id="writer-flags-badge" style="display:none;background:#c0392b;color:#fff;border-radius:10px;padding:0 6px;font-size:10px;margin-left:4px"></span>
       </button>
+      <button class="btn" onclick="document.getElementById('cuesheet-folder-input').click()" title="Pick an entire folder (e.g. a show's root folder) -- every .csv/.xlsx/.xlsm inside it, any depth of subfolders, gets queued for import automatically in batches"><i class="ti ti-folder"></i> Import Folder</button>
       <button class="btn btn-primary" onclick="document.getElementById('cuesheet-file-input').click()"><i class="ti ti-upload"></i> Import Cue Sheet</button>
     </div>
     <div style="display:flex;flex:1;overflow:hidden;min-height:0">
@@ -9409,46 +9411,106 @@ function cueSheetFilesSelected(fileList) {
   const files = Array.from(fileList || [])
   if (!files.length) return
   if (files.length === 1) { cueSheetUpload(files[0]); return }
-  cueSheetImportBulk(files)
+  cueSheetImportBulkChunked(files, 'cuesheet-file-input')
 }
 
-async function cueSheetImportBulk(files) {
-  const fd = new FormData()
-  for (const f of files) fd.append('files', f)
+// Added 2026-11-18, Erik: "should we batch import shows/episodes from our
+// cue sheets folder?" -> batch-importing the real corpus means picking
+// hundreds of files spread across ~35 show subfolders, which the plain
+// multi-file picker makes tedious one folder at a time. webkitdirectory
+// (supported in Chrome/Edge/Safari, which is what this app runs in) lets
+// one folder selection pull in every file at any subfolder depth, each
+// carrying its own webkitRelativePath. Filtered to the 3 extensions the
+// server actually recognizes (same list as the plain file input's accept=)
+// -- a folder full of .xls/.DS_Store/etc would otherwise get silently
+// rejected per-file by the server one at a time, burning a whole result row
+// each for no reason.
+function cueSheetFolderSelected(fileList) {
+  const all = Array.from(fileList || [])
+  if (!all.length) return
+  const files = all.filter(f => /\.(csv|xlsx|xlsm)$/i.test(f.name))
+  const skipped = all.length - files.length
+  if (!files.length) { toast('No .csv/.xlsx/.xlsm files found in that folder.', 'error'); return }
+  if (skipped) toast(`${skipped} file${skipped === 1 ? '' : 's'} in that folder skipped (not .csv/.xlsx/.xlsm).`, 'info')
+  cueSheetImportBulkChunked(files, 'cuesheet-folder-input')
+}
+
+// Shared by both the plain multi-file picker and the folder picker.
+// /api/cue-sheets/import-bulk caps at 200 files/call server-side -- chunk
+// well under that (150) so this never trips the cap even with a little
+// per-request overhead, and so one giant folder selection (the whole
+// corpus, 900+ files) doesn't have to be hand-split into <=200-file
+// selections by the person doing the import. Sequential, not parallel --
+// these share the same titles-catalog-load + per-file DB transaction cost
+// on the server, and running them concurrently would just contend with
+// itself for no speed benefit while making the "Importing batch N of M"
+// progress label meaningless.
+const CUE_SHEET_IMPORT_CHUNK = 150
+async function cueSheetImportBulkChunked(files, inputId) {
+  const chunks = []
+  for (let i = 0; i < files.length; i += CUE_SHEET_IMPORT_CHUNK) chunks.push(files.slice(i, i + CUE_SHEET_IMPORT_CHUNK))
   const btn = document.querySelector('#section-cuesheets .btn-primary')
-  if (btn) { btn.disabled = true; btn.innerHTML = `<i class="ti ti-upload"></i> Importing ${files.length} files…` }
+  const setLabel = (text) => { if (btn) btn.innerHTML = `<i class="ti ti-upload"></i> ${text}` }
+  if (btn) btn.disabled = true
+  const combined = { imported: 0, failed: 0, total: 0, results: [] }
   try {
-    const r = await fetch('/api/cue-sheets/import-bulk', { method: 'POST', body: fd }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
-    if (!r.ok) { alert(r.error || 'Bulk import failed'); return }
+    for (let i = 0; i < chunks.length; i++) {
+      setLabel(`Importing batch ${i + 1}/${chunks.length} (${combined.total}/${files.length} files)…`)
+      const fd = new FormData()
+      for (const f of chunks[i]) fd.append('files', f)
+      const r = await fetch('/api/cue-sheets/import-bulk', { method: 'POST', body: fd }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
+      if (!r.ok) {
+        combined.results.push(...chunks[i].map(f => ({ ok: false, origName: f.name, error: `Batch request failed: ${r.error || 'unknown error'}` })))
+        combined.failed += chunks[i].length
+        combined.total += chunks[i].length
+        continue
+      }
+      combined.imported += r.imported; combined.failed += r.failed; combined.total += r.total
+      combined.results.push(...r.results)
+    }
     await loadCueSheetsSection()
-    showCueSheetBulkResultModal(r)
+    showCueSheetBulkResultModal(combined)
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-upload"></i> Import Cue Sheet' }
-    document.getElementById('cuesheet-file-input').value = ''
+    document.getElementById(inputId).value = ''
   }
 }
 
+// Added 2026-11-18 alongside folder import: a few-hundred-file batch would
+// otherwise render a few-hundred-row modal, almost all identical "✓
+// imported fine" rows burying the handful that actually need a look.
+// Clean successes (ok, no needsShowCode) collapse into one summary line by
+// default; every failure and every needsShowCode row is always shown
+// in full, since those are exactly the ones a human has to act on.
 function showCueSheetBulkResultModal(r) {
+  const clean = r.results.filter(res => res.ok && !res.needsShowCode)
+  const needsAttention = r.results.filter(res => !res.ok || res.needsShowCode)
+  const renderRow = (res) => `
+    <div style="padding:8px 10px;border-radius:6px;font-size:12px;background:${res.ok ? 'var(--bg2)' : 'rgba(192,57,43,.08)'}">
+      <div style="font-weight:600;${res.ok ? '' : 'color:#c0392b'}">${res.ok ? '✓' : '✗'} ${esc(res.origName || '')}</div>
+      ${res.ok
+        ? `<div style="color:var(--text3);margin-top:2px">${esc(res.format || '')} · ${res.hausCues} HAUS cues · ${res.matched} matched${res.suggested ? `, ${res.suggested} suggested` : ''}${res.ambiguous ? `, ${res.ambiguous} ambiguous` : ''}${res.unmatched ? `, ${res.unmatched} unmatched` : ''}</div>
+           ${res.needsShowCode ? `
+             <div data-needs-show-row style="margin-top:4px;padding:5px 7px;background:#FFF8E1;border-radius:4px;font-size:11px">
+               <i class="ti ti-alert-triangle" style="color:#b8860b"></i> No show on file${res.needsShowCode.code ? ` for code "${esc(res.needsShowCode.code)}"` : ''}.
+               <input placeholder="Show name…" style="font-size:11px;padding:2px 5px;margin-left:4px;width:130px" id="bulk-show-name-${res.needsShowCode.episodeId}">
+               <button class="btn" style="font-size:10px;padding:1px 6px;margin-left:3px" onclick="assignShowToEpisode(${res.needsShowCode.episodeId}, ${res.needsShowCode.code ? `'${esc(res.needsShowCode.code)}'` : 'null'}, document.getElementById('bulk-show-name-${res.needsShowCode.episodeId}').value, this)">Save</button>
+             </div>` : ''}`
+        : `<div style="color:#c0392b;margin-top:2px">${esc(res.error || '')}</div>`}
+    </div>`
+
   const modal = document.createElement('div')
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center'
   modal.innerHTML = `
     <div style="background:var(--bg);border-radius:var(--radius);padding:20px;width:480px;max-height:80vh;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.4)">
       <div style="font-size:14px;font-weight:700">Bulk import: ${r.imported} of ${r.total} imported${r.failed ? `, ${r.failed} failed` : ''}</div>
       <div style="overflow-y:auto;max-height:400px;display:flex;flex-direction:column;gap:4px">
-        ${r.results.map(res => `
-          <div style="padding:8px 10px;border-radius:6px;font-size:12px;background:${res.ok ? 'var(--bg2)' : 'rgba(192,57,43,.08)'}">
-            <div style="font-weight:600;${res.ok ? '' : 'color:#c0392b'}">${res.ok ? '✓' : '✗'} ${esc(res.origName || '')}</div>
-            ${res.ok
-              ? `<div style="color:var(--text3);margin-top:2px">${esc(res.format || '')} · ${res.hausCues} HAUS cues · ${res.matched} matched${res.suggested ? `, ${res.suggested} suggested` : ''}${res.ambiguous ? `, ${res.ambiguous} ambiguous` : ''}${res.unmatched ? `, ${res.unmatched} unmatched` : ''}</div>
-                 ${res.needsShowCode ? `
-                   <div data-needs-show-row style="margin-top:4px;padding:5px 7px;background:#FFF8E1;border-radius:4px;font-size:11px">
-                     <i class="ti ti-alert-triangle" style="color:#b8860b"></i> No show on file${res.needsShowCode.code ? ` for code "${esc(res.needsShowCode.code)}"` : ''}.
-                     <input placeholder="Show name…" style="font-size:11px;padding:2px 5px;margin-left:4px;width:130px" id="bulk-show-name-${res.needsShowCode.episodeId}">
-                     <button class="btn" style="font-size:10px;padding:1px 6px;margin-left:3px" onclick="assignShowToEpisode(${res.needsShowCode.episodeId}, ${res.needsShowCode.code ? `'${esc(res.needsShowCode.code)}'` : 'null'}, document.getElementById('bulk-show-name-${res.needsShowCode.episodeId}').value, this)">Save</button>
-                   </div>` : ''}`
-              : `<div style="color:#c0392b;margin-top:2px">${esc(res.error || '')}</div>`}
+        ${needsAttention.map(renderRow).join('')}
+        ${clean.length ? `
+          <div id="bulk-clean-summary" style="padding:8px 10px;border-radius:6px;font-size:12px;background:var(--bg2);color:var(--text3);cursor:pointer" onclick="document.getElementById('bulk-clean-list').style.display='';this.style.display='none'">
+            ▸ ${clean.length} more imported cleanly (click to show)
           </div>
-        `).join('')}
+          <div id="bulk-clean-list" style="display:none;flex-direction:column;gap:4px">${clean.map(renderRow).join('')}</div>` : ''}
       </div>
       <div style="display:flex;justify-content:flex-end">
         <button class="btn btn-primary" onclick="this.closest('[style*=fixed]').remove()">Done</button>

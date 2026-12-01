@@ -8605,9 +8605,20 @@ app.post('/api/cue-sheets/import-bulk', upload.array('files', 200), async (req, 
 app.get('/api/cue-sheets', async (req, res) => {
   if (!pgPool) return res.json({ ok: false, error: 'DB not connected' })
   try {
+    // Added 2026-11-18 (UI cleanup, Erik: "collapsible shows in the
+    // sidebar") -- show_name feeds the sidebar's show-grouping. COALESCE to
+    // the raw e.program text when shows.name isn't available yet: show_id
+    // backfill is opportunistic (only set on a NEW import or when an
+    // existing episode happens to get re-matched -- see
+    // importOneCueSheet's own comment), so plenty of existing episodes
+    // still have show_id NULL even though program itself has always been
+    // populated. This keeps every sheet groupable today, not just the ones
+    // already backfilled, and the grouping only gets cleaner (fewer
+    // spelling-variant splits) as show_id coverage grows over time.
     const r = await _pgRetry(`
       SELECT cs.*,
         e.program, e.episode_title AS episode, e.episode_num, e.air_date,
+        COALESCE(s.name, e.program) AS show_name,
         COUNT(c.id) AS cue_count,
         COUNT(c.id) FILTER (WHERE c.match_status = 'confirmed') AS confirmed_count,
         COUNT(c.id) FILTER (WHERE c.match_status = 'unmatched') AS unmatched_count,
@@ -8615,8 +8626,9 @@ app.get('/api/cue-sheets', async (req, res) => {
         COUNT(c.id) FILTER (WHERE c.match_status = 'suggested') AS suggested_count
       FROM cue_sheets cs
       LEFT JOIN episodes e ON e.id = cs.episode_id
+      LEFT JOIN shows s ON s.id = e.show_id
       LEFT JOIN cue_sheet_cues c ON c.cue_sheet_id = cs.id
-      GROUP BY cs.id, e.program, e.episode_title, e.episode_num, e.air_date
+      GROUP BY cs.id, e.program, e.episode_title, e.episode_num, e.air_date, s.name
       ORDER BY cs.imported_at DESC
     `, [], 'cue-sheets list')
     res.json({ ok: true, cueSheets: r.rows })
