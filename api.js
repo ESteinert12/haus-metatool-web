@@ -1112,6 +1112,15 @@ async function runServerMigrations(pool) {
         split_pct NUMERIC
       )
     `)
+    // `source` (added 2026-11-18, Erik: "if the original cue sheets writer is
+    // blank i want to fill it in with our data to complete the record") --
+    // NULL means this row came from actually parsing the filed cue sheet (the
+    // normal case, untouched). 'catalog_backfill' means HAUS added it after
+    // the fact from team_writers because the filed document left that writer
+    // off entirely -- kept distinct so this table still answers "what did the
+    // filed cue sheet actually say" for anyone checking later (compliance/
+    // audit), not just "what do we believe today". ALTER is a no-op once applied.
+    await pool.query(`ALTER TABLE cue_sheet_cue_parties ADD COLUMN IF NOT EXISTS source TEXT`)
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_cue_sheets_episode ON cue_sheets(episode_id)`)
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_cue_sheet_cues_sheet ON cue_sheet_cues(cue_sheet_id)`)
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_cue_sheet_cues_sku ON cue_sheet_cues(matched_sku_root)`)
@@ -9028,6 +9037,51 @@ app.get('/api/writer-flags', async (req, res) => {
       [], 'cue-sheets flags list'
     )
     res.json({ ok: true, flags: r.rows })
+  } catch (e) { res.json({ ok: false, error: e.message }) }
+})
+
+// "Confirm" on a writer that's on file but the cue sheet itself left blank
+// (added 2026-11-18, Erik: "if the original cue sheets writer is blank i
+// want to fill it in with our data to complete the record") -- looks up the
+// real split from team_writers for this cue's matched title and adds it as
+// a party row, tagged source='catalog_backfill' so it's still distinguishable
+// later from a party that was actually on the filed cue sheet (see the
+// cue_sheet_cue_parties.source comment above). Guards against adding the
+// same writer twice if clicked more than once (e.g. a slow double-click).
+app.post('/api/cue-sheets/cues/:id/complete-writer-from-catalog', async (req, res) => {
+  if (!pgPool) return res.json({ ok: false, error: 'DB not connected' })
+  try {
+    const name = String(req.body?.name || '').trim()
+    if (!name) return res.json({ ok: false, error: 'name is required' })
+    const cueRow = await _pgRetry(
+      `SELECT c.id, t.team_id AS matched_team_id
+       FROM cue_sheet_cues c LEFT JOIN titles t ON t.sku_root = c.matched_sku_root
+       WHERE c.id = $1`,
+      [req.params.id], 'cue-sheets complete-writer cue lookup'
+    )
+    const cue = cueRow.rows[0]
+    if (!cue) return res.json({ ok: false, error: 'Cue not found' })
+    if (!cue.matched_team_id) return res.json({ ok: false, error: "This cue has no matched title to pull catalog splits from" })
+
+    const already = await _pgRetry(
+      `SELECT id FROM cue_sheet_cue_parties WHERE cue_id = $1 AND lower(trim(name)) = lower(trim($2))`,
+      [req.params.id, name], 'cue-sheets complete-writer dup check'
+    )
+    if (already.rows.length) return res.json({ ok: false, error: 'Already on this cue' })
+
+    const w = await _pgRetry(
+      `SELECT writer_name, pro, split_pct FROM team_writers WHERE team_id = $1 AND lower(trim(writer_name)) = lower(trim($2)) LIMIT 1`,
+      [cue.matched_team_id, name], 'cue-sheets complete-writer catalog lookup'
+    )
+    if (!w.rows.length) return res.json({ ok: false, error: "Writer not found on this title's catalog splits" })
+    const { writer_name, pro, split_pct } = w.rows[0]
+
+    const ins = await _pgRetry(
+      `INSERT INTO cue_sheet_cue_parties (cue_id, name, role, pro, split_pct, source)
+       VALUES ($1, $2, 'C', $3, $4, 'catalog_backfill') RETURNING *`,
+      [req.params.id, writer_name, pro, split_pct], 'cue-sheets complete-writer insert'
+    )
+    res.json({ ok: true, party: ins.rows[0] })
   } catch (e) { res.json({ ok: false, error: e.message }) }
 })
 

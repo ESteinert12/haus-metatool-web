@@ -9353,6 +9353,29 @@ async function saveWriterAliasQuick(btn) {
   renderCueSheetCues(currentCueSheetCues, currentCueSheetEpisode, currentCueSheetSiblings)
 }
 
+// "Confirm" on a writer that's on file but the cue sheet left blank (added
+// 2026-11-18, Erik: "if the original cue sheets writer is blank i want to
+// fill it in with our data to complete the record"). Only rendered for the
+// missingFromCueSheet bucket (withAliasPicker=false in renderMismatchCell) --
+// that's the only one with catalog data to pull from. Server tags the new
+// row source='catalog_backfill' so it stays distinguishable from a writer
+// that was actually on the filed cue sheet (see api.js's comment on the
+// cue_sheet_cue_parties.source column).
+async function completeWriterFromCatalog(btn) {
+  const row = btn.closest('[data-mismatch-name]')
+  const cueId = Number(row.dataset.cueId)
+  const name = row.dataset.mismatchName
+  const r = await fetch(`/api/cue-sheets/cues/${cueId}/complete-writer-from-catalog`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name })
+  }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
+  if (!r.ok) { toast(r.error || 'Could not fill in from catalog', 'error'); return }
+  const cue = currentCueSheetCues.find(c => c.id === cueId)
+  if (cue) (cue.parties ||= []).push(r.party)
+  toast(`Added "${name}" from catalog`, 'success')
+  renderCueSheetCues(currentCueSheetCues, currentCueSheetEpisode, currentCueSheetSiblings)
+}
+
 async function flagWriterMismatch(btn) {
   const row = btn.closest('[data-mismatch-name]')
   const cueId = Number(row.dataset.cueId)
@@ -9755,7 +9778,8 @@ function renderMismatchCell(cue, mismatch) {
         <select class="alias-target-select" style="font-size:10px;max-width:110px">
           <option value="">match to…</option>${catalogOptions}
         </select>
-        <button class="btn" style="font-size:10px;padding:1px 5px" onclick="saveWriterAliasQuick(this)">Save alias</button>` : ''}
+        <button class="btn" style="font-size:10px;padding:1px 5px" onclick="saveWriterAliasQuick(this)">Save alias</button>` : `
+        <button class="btn" style="font-size:10px;padding:1px 5px;color:#2e7d32" title="On file but the cue sheet itself didn't list them -- add them using our catalog split (tagged as backfilled, not actually on the filed document)." onclick="completeWriterFromCatalog(this)">Confirm</button>`}
       <button class="btn" style="font-size:10px;padding:1px 5px;color:#c0392b" onclick="flagWriterMismatch(this)">Flag</button>
     </div>`
   }
@@ -9802,7 +9826,7 @@ function renderCueSheetCues(cues, episode, siblingSheets) {
       ambiguous: '#c0392b', unmatched: '#c0392b', rejected: '#777',
     }[cue.match_status] || '#777'
     const reportedParties = (cue.parties || []).map(p =>
-      `${esc(p.name || '')} (${esc(p.role || '')}${p.pro ? ', ' + esc(p.pro) : ''}${p.split_pct != null ? ', ' + p.split_pct + '%' : ''})`
+      `${esc(p.name || '')} (${esc(p.role || '')}${p.pro ? ', ' + esc(p.pro) : ''}${p.split_pct != null ? ', ' + p.split_pct + '%' : ''})${p.source === 'catalog_backfill' ? ' <span style="color:#2e7d32;font-size:10px" title="Added from our catalog -- not on the filed cue sheet">· from catalog</span>' : ''}`
     ).join('; ') || '<span style="color:var(--text3)">none reported</span>'
     const onFileParties = (cue.catalogWriters || []).map(w =>
       `${esc(w.writer_name || '')} (${esc(w.pro || '')}, ${w.split_pct}%)`
