@@ -9237,9 +9237,22 @@ function resolveWriterAlias(name) {
 }
 
 async function loadCueSheetsSection() {
+  // Added 2026-12-01, Erik: "why is it taking so long for the cue sheet
+  // list to load" -- EXPLAIN (ANALYZE, BUFFERS) against the live DB showed
+  // the query itself runs in ~2.4ms; the real delay turned out to be Neon's
+  // serverless compute going to sleep after ~5 min idle and taking 30-60s
+  // to wake back up on the next query (documented elsewhere in api.js, see
+  // _pgRetry's comment). That's not fixable by changing this query -- Erik's
+  // call was just to stop it looking frozen while it's happening. Delayed
+  // 400ms so a normal, already-warm load never flashes the message.
+  const list = document.getElementById('cuesheet-list')
+  const loadingTimer = setTimeout(() => {
+    list.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:12px">Loading… (if the app's been idle a while, the database may be waking up -- can take up to a minute)</div>`
+  }, 400)
   const r = await fetch('/api/cue-sheets').then(r => r.json()).catch(() => ({ ok: false }))
+  clearTimeout(loadingTimer)
   if (!r.ok) {
-    document.getElementById('cuesheet-list').innerHTML = `<div style="padding:14px;color:var(--text3);font-size:12px">${r.error || 'Could not load cue sheets'}</div>`
+    list.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:12px">${r.error || 'Could not load cue sheets'}</div>`
     return
   }
   cueSheetsCache = r.cueSheets
