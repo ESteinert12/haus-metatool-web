@@ -861,6 +861,100 @@ Tick these off. 30 lots.
         nothing deleted, recoverable via B2 version history). This SKU is
         now deliberately absent from the catalogue, same treatment as the
         1 deferred song on the PUNTA lot.
+    [x] 260925_TEXAS WIVES Avid Feeder 1  (ATMOS_Shipping/260925_TEXAS WIVES Avid Feeder 1)  30 song folders / 267 audio files / ~4.2 GB
+        PASS 2026-11-24, record=1 recorded 267, verify-lot 267/267 fully verified, 0 failures, 0 warnings.
+        Lot value passed to every endpoint = "260925_TEXAS WIVES Avid Feeder 1" (no INTAKE LOT_ prefix), with &base=/Users/HAUS/Downloads/1. ATMOS_SHIPPING,
+        so mix_stems.source_lot is that exact string. Run by manual curl (lot_pipeline.py has no &base support, and it is no longer in the ATMOSPHERE root).
+        Started as a "double check that shipping lots are in B2" audit, NOT a new intake. First verify-lot: FAIL, 89 verified / 206 missingFromB2.
+        (1) 28 of the 206 were files inside per-song "_superseded" subfolders (4 songs x 7: R13a15915x Late At Night, Multi Task, Commanding, +1).
+            _lotScan() recurses into subfolders, so verify-lot and upload-lot count them as part of the lot. A live upload would have pushed old-named
+            copies into the live B2 folders. Moved aside (mv -n, nothing deleted) to "_superseded_260925_Avid Feeder 1" beside the lot.
+            Only ONE pair was byte-checked (shasum, Late At Night BUMPER superseded vs current: identical); the other 27 were NOT compared.
+        (2) The remaining 178 files / 19 SKUs were genuinely absent from B2 (R46a8264, R48a6014-6064, R82a8934/8944/8954, R94a1934, S13b0274/0284,
+            S33a49784/9794/9804/9814, S73R10454, S86b0304). Live upload: uploaded 172, failed 6 (transient B2 errors: "no tomes available" and one
+            "incident id"), one idempotent retry uploaded 6, skippedAlreadyThere 261. 0 failed at the end.
+        create-stems dry run: rowsToCreate 0, alreadyRecorded 118, ambiguous 24 groups, titlesWithNoAudio 12. Live create-stems was NOT run (nothing to insert).
+          - ambiguous = 5 songs (R82a8934 Bullet Hole, R82a8944 Dry Noon, R82a8954 Under Texas Skies, S33a49794 Bakroad Bouncer, S86b0304 Showdown
+            Shakedown) holding two FILENAME VARIANTS of the same stem in the same B2 folder (e.g. HAUS_BULLET HOLE_E_R82a_BUMPER.wav and
+            HAUS_BulletHole_E_R82a_BUMPER.wav). Both variants already had mix_stems rows, so they are not redundant duplicates and nothing was hidden.
+            (An early note in the session called them redundant duplicates; the DB rows showed that was wrong.) They will keep showing as ambiguous.
+          - titlesWithNoAudio 12 = SKUs the bucket scan's _SKU_IN_PATH regex cannot match: R13a159134-R13a159194 (6, the 10-char SKUs from the 2026-09-25
+            R13a counter incident), S20D1264-S20D1304 (5) and S73R10454 (uppercase variant letter). Their files are in B2 and verified; this is a
+            scanner limit, not missing data.
+        Why verify-lot still failed after the upload (missingFromDb 178): all 178 legacy mix_stems rows existed with b2_key NULL. create-stems treats
+        sku+stem+filename as alreadyRecorded, so it can never fill a NULL key. Fix = repoint_260925_avid_feeder_1.sql (generated from verify-lot full=1
+        JSON saved as verify-260925-avid1.json): one DO block, UPDATE mix_stems SET b2_key WHERE sku_root + exact filename match AND b2_key IS NULL,
+        aborts unless exactly 178 rows updated. Ran OK in Neon. verify-lot then PASS 267/267; record=1 recorded 267, warnings 0.
+        (repoint_missing_rows.js and the other helper scripts named in older entries are no longer in the ATMOSPHERE root.)
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='260925_TEXAS WIVES Avid Feeder 1', so no UPDATE was run (nothing to resolve).
+        OPEN: "_superseded_260925_Avid Feeder 1" (28 files) kept; Erik decides when to delete.
+        OPEN: the Downloads lot folder is still on disk; Erik's call when to clear it.
+    [x] 260930_TEXAS WIVES Avid Feeder 2  (ATMOS_Shipping/260930_TEXAS WIVES Avid Feeder 2)  31 song folders / 191 audio files -- PASS 2026-11-24
+        Audit (read-only) found 190/191 verified; 1 missingFromDb (S33a49944 Rusty Hustle ALT.wav). Ran avid_feeder_run.py --stage upload: upload-lot
+        live uploaded 7 files, 0 failed. THOSE 7 ARE THE PROBLEM: all are T51a0834 The Dust Never Lies files written to B2 under
+        nimbus/T51_Thomas Hoffman_NIMBUS/ (one n) while the same files already existed under nimbus/T51_Thomas Hoffmann_NIMBUS/ (two n).
+        composers.full_name for T51 = "Thomas Hoffmann", and all 39 mix_stems rows for the 5 T51 songs in Feeders 2+5 point at the Hoffmann folder.
+        The earlier verify passed these via its suffix fallback; upload-lot's own derivation (majority folder) picked Hoffman and wrote copies.
+        Now create-stems reports 7 ambiguous groups and verify-lot reports 7 missingFromDb for T51a0834. The Hoffman copies are REDUNDANT; nothing deleted.
+        S33a49944 ALT.wav: existing row with b2_key NULL, repointed by repoint_avid_2to5_nonT51.sql (8 updates + 2 inserts across Feeders 2-5).
+        RESOLVED 2026-11-24: added POST /api/b2/hide-keys to api.js (admin only; dryRun unless body says dryRun:false; refuses any key mix_stems points at;
+        b2_hide_file only, nothing deleted; backup api.js.bak-hidekeys-20261124; server restart + re-login needed). Hid the 38 redundant T51 Hoffman copies
+        (7 in Feeder 2 + 31 in Feeder 5). Dry run: liveInB2 38, stillReferenced 0, all uploaded 2026-11-24T17:29-17:36Z (the upload stage). Live: hidden 38, failed 0.
+        Request files: hide-keys-T51-dry.json / hide-keys-T51-live.json. The Hoffmann (two-n) copies were never touched and remain the DB-linked ones.
+        verify-lot PASS 191/191, record=1 recorded 191, 0 failures, 0 warnings.
+        LESSON: when a composer has two folder spellings in B2 (T51 Hoffman/Hoffmann), upload-lot writes to the MAJORITY folder while verify-lot's suffix
+        fallback passes files that exist under the other spelling. Check composerFolders in the verify result for duplicate spellings BEFORE a live upload.
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='260930_TEXAS WIVES Avid Feeder 2', so no UPDATE was run (nothing to resolve).
+        OPEN: set the Downloads folder aside when Erik chooses.
+    [x] 261009_Avid Feeder 3  (ATMOS_Shipping/261009_Avid Feeder 3)  30 song folders / 230 audio files
+        PASS 2026-11-24, record=1 recorded 230, verify-lot 230/230 fully verified, 0 failures, 0 warnings.
+        Lot value passed to every endpoint = "261009_Avid Feeder 3" (no INTAKE LOT_ prefix), &base=/Users/HAUS/Downloads/1. ATMOS_SHIPPING, via avid_feeder_run.py.
+        First audit: 222/223 verified. (1) notInTitles: folder S20d1334_Small Town Vibin (7 files). titles has S20D1334 (UPPERCASE D; same shape as the
+        S20D1264-1304 songs in the first Avid Feeder lot). Fixed by a local case-only rename to S20D1334_Small Town Vibin (Finder/mv). Its 7 files were
+        already in B2. (2) missingFromB2: S33a50004 Fields Of Freedom STING.wav, uploaded (upload-lot live: uploaded 1, skippedAlreadyThere 229).
+        create-stems: rowsToCreate 0, ambiguous 0, titlesWithNoAudio 14 (scanner SKU-shape limit: R13a15920x-R13a15929x, S20D1334 -- files are in B2 and verified).
+        verify-lot then still failed 1 (missingFromDb S33a50004 STING): existing mix_stems row had b2_key NULL (create-stems counts sku+stem+filename as
+        alreadyRecorded, so it never fills a NULL key). Fixed by repoint_avid_2to5_nonT51.sql (DO block; 8 updates + 2 inserts for non-T51 files across Feeders 2-5).
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='261009_Avid Feeder 3', so no UPDATE was run (nothing to resolve).
+        OPEN: set the Downloads folder aside when Erik chooses.
+    [x] 261015_TEXAS WIVES Avid Feeder 4  (ATMOS_Shipping/261015_TEXAS WIVES Avid Feeder 4)  30 song folders / 163 audio files
+        PASS 2026-11-24, record=1 recorded 163, verify-lot 163/163 fully verified, 0 failures, 0 warnings.
+        First audit: 160/163 verified; 3 missingFromB2 (R57a3654 Wait For The Bull BUMPER.wav + NoLead.wav, S33a50054 Far Somewhere FULL.mp3). upload-lot
+        live: uploaded 3, 0 failed. create-stems: rowsToCreate 0, ambiguous 0, titlesWithNoAudio 1 (S20D1384, scanner SKU-shape limit). All 3 had existing
+        mix_stems rows with b2_key NULL; repointed by repoint_avid_2to5_nonT51.sql, then verify PASS and record=1.
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='261015_TEXAS WIVES Avid Feeder 4', so no UPDATE was run (nothing to resolve).
+        OPEN: set the Downloads folder aside when Erik chooses.
+    [x] 261105_TEXAS WIVES Avid Feeder 5  (ATMOS_Shipping/261105_TEXAS WIVES Avid Feeder 5)  60 song folders / 437 audio files -- PASS 2026-11-24
+        Audit: 430/437 verified. upload-lot live: pass 1 uploaded 33, failed 2 ("no tomes available"); pass 2 uploaded 1, failed 1 (T51a0874 Western Girl
+        FULL.wav, under the Hoffman folder, a redundant copy anyway; do not keep retrying). 3 of the 34 uploads were genuinely missing files (R13a159344 STING,
+        R13a159354 DNB, S90a1534 STING); the other 31 are the same T51 Hoffman-vs-Hoffmann problem described under Feeder 2 (songs T51a0844 Found At Sundown 7,
+        T51a0854 Lonesome Cowboy 9, T51a0864 Ride To Laramie 7, T51a0874 Western Girl 8 = 31 ambiguous groups / 31 missingFromDb).
+        create-stems live inserted 2 rows (S33a50314 Sad Lines FULL.mp3 + STING.wav). noAudio 20 = scanner SKU-shape limit (R13a1593x/R13a1594x, S20D139x-S20D144x, S73R10464).
+        repoint_avid_2to5_nonT51.sql: R13a159344 STING, R13a159354 DNB (NULL-key rows, updated), R13a159354 ALT.wav + FULL.mp3 (NO row existed, inserted), S90a1534 STING (updated).
+        RESOLVED 2026-11-24: added POST /api/b2/hide-keys to api.js (admin only; dryRun unless body says dryRun:false; refuses any key mix_stems points at;
+        b2_hide_file only, nothing deleted; backup api.js.bak-hidekeys-20261124; server restart + re-login needed). Hid the 38 redundant T51 Hoffman copies
+        (7 in Feeder 2 + 31 in Feeder 5). Dry run: liveInB2 38, stillReferenced 0, all uploaded 2026-11-24T17:29-17:36Z (the upload stage). Live: hidden 38, failed 0.
+        Request files: hide-keys-T51-dry.json / hide-keys-T51-live.json. The Hoffmann (two-n) copies were never touched and remain the DB-linked ones.
+        verify-lot PASS 437/437, record=1 recorded 437, 0 failures, 0 warnings.
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='261105_TEXAS WIVES Avid Feeder 5', so no UPDATE was run (nothing to resolve).
+        OPEN: set the Downloads folder aside when Erik chooses.
+        Note (pre-existing, not touched): earlier lots put T51 songs under the single-n "Hoffman" folder (~412 objects), the composer record says "Hoffmann".
+    [x] SPEC OP TEX_Hold On Tight Tension  (ATMOS_Shipping/SPEC OP TEX_Hold On Tight Tension)  4 song folders / 28 audio files
+        PASS 2026-11-24, record=1 recorded 28, verify-lot 28/28 fully verified, 0 failures, 0 warnings.
+        Lot value passed to every endpoint = "SPEC OP TEX_Hold On Tight Tension" (no INTAKE LOT_ prefix), &base=/Users/HAUS/Downloads/1. ATMOS_SHIPPING.
+        Found by shipping_lot_audit.py (read-only, new, ATMOSPHERE root). The very first verify-lot was already PASS: every file was already in B2 at the right
+        size with a mix_stems row at that key, so NO upload and NO repair was needed -- only record=1 to stamp size/sha1/source_lot.
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='SPEC OP TEX_Hold On Tight Tension', so no UPDATE was run (nothing to resolve).
+        OPEN: set the Downloads folder aside when Erik chooses.
+    [x] 260921_TEX WIVES THEMES  (ATMOS_Shipping/260921_TEX WIVES THEMES)  5 song folders / 37 audio files
+        PASS 2026-11-24, record=1 recorded 37, verify-lot 37/37 fully verified, 0 failures, 0 warnings.
+        Lot value passed to every endpoint = "260921_TEX WIVES THEMES" (no INTAKE LOT_ prefix), &base=/Users/HAUS/Downloads/1. ATMOS_SHIPPING.
+        First audit (shipping_lot_audit.py): 24/24 verifiable files OK, 2 notInTitles (13 files): S20d1244_Bigger In Texas (5) and S20d1254_Girlz Night Out (8).
+        titles holds S20D1244 / S20D1254 with an UPPERCASE D (same case-variant pattern as S20D1334 in Avid Feeder 3). Confirmed by a title-text search
+        (not by guessing). Fixed by local case-only renames (plain mv) to S20D1244_Bigger In Texas and S20D1254_Girlz Night Out. After that the lot passed
+        with no upload and no repair: all 37 files were already in B2 and linked. Only record=1 was needed.
+        work_queue: preview 2026-11-24 = 0 open rows for source_lot='260921_TEX WIVES THEMES', so no UPDATE was run (nothing to resolve).
+        OPEN: set the Downloads folder aside when Erik chooses.
     [ ] T38_Catchup                      (single song, not a lot)
 
 ## Some lots may already be in B2 (found 2026-09-15, lot 251028_SOHO4_12)
@@ -1069,3 +1163,71 @@ b2_key, the title saved and a single upload failed. Re-run intake on the DUPE:
 it backfills only the blank key and leaves the staging folder in place for
 review. Move that folder to `_deleted` afterwards; do not expect intake to
 retire it. (b2UploadFile has no retry; see the engineering notes.)
+
+### R13a 10-character SKUs and counter reset (2026-11-24)
+36 Ben Zwerin titles have malformed 10-character SKUs, R13a159054 (Full Day) through R13a159424
+(Reaching Far), from the 2026-09-25 R13a counter incident (sku_sequences.next_seq jumped to ~15905
+when real use was ~1591). Erik decided NOT to renumber them: 14 are acknowledged and 3 export
+files went to MusicMark carrying the SKU as "Submitter Work ID", so renaming would break the match
+with MusicMark's records. They stay as issued. Nothing in B2 or Neon was changed for them.
+- The valid R13a SKUs end at R13a15914 (Up Hill, Down Hill). Erik's expected R13a15914 for Full Day
+  was already taken, which is the other reason a rename would not have worked.
+- Counters fixed with a guarded DO block: sku_sequences.next_seq 15943 -> 1592 AND teams.next_seq
+  1593 -> 1592. BOTH must be reset: the startup seed in index.html raises sku_sequences to
+  GREATEST(sku_sequences, teams), so resetting only one skips a number. The next R13a intake
+  should return R13a15924. (A 9-char SKU cannot collide with the 10-char ones; the LIKE
+  prefix lookups in index.html only apply to 7-char SKUs.)
+- What set the counter to ~15905 was NOT found in the code (evidence only rules out the teams
+  seed); the generateSku sanity guard is what stopped further bad SKUs.
+- Scanner limit: create-stems cannot match these 10-char SKUs (they show as titlesWithNoAudio).
+  verify-lot is the arbiter. Insert any missing rows by SQL.
+- api.js gained POST /api/b2/rekey-sku (admin, dryRun by default, b2_copy_file only, derives new
+  keys from mix_stems.b2_key). Not used; backup api.js.bak-rekey-20261124. Needs a server restart
+  to take effect.
+- Read-only audit queries kept in the ATMOSPHERE folder: audit_r13_sku.sql (its offset of 14314
+  was superseded by the 14313 shift Erik chose, unused), audit_r13_refs.sql, audit_r13_ebr.sql,
+  audit_r13_counter.sql; fix is fix_r13a_counter.sql.
+- Erik's follow-up: make sure folder/file names carry the correct SKU case in STAGING, so
+  case-variant SKUs (C32B vs C32b, S20D vs S20d) stop causing manual fixes.
+
+### STTT_Season2 Hold A: two DUPE intakes + Dirt Bowl Secrets B2 cleanup (2026-11-25)
+Shipping lot `STTT_Season2 Hold A` (base /Users/HAUS/Downloads/1. ATMOS_SHIPPING), 6 songs / 40 files.
+Final shipping_lot_audit: PASS, 40/40 verified in B2 at the right size, 0 failures (31 -> 40 "dbSizeUnrecorded"
+warnings are cosmetic; size_bytes is not recorded for recent intakes).
+- Symptom: after intake, Devil In Disguise (C32d0014) and Dusty Deceit (C32b5164) were copied to SHIPPING but their
+  staging folders stayed and came back as DUPEs. By design: executeIntake keeps the source unless every file has a
+  confirmed B2 key, the DB write succeeded, and the delete succeeded.
+- Evidence: Neon showed null b2_key on 1 stem (Devil: BUMPER.wav) and 3 stems (Dusty: BUMPER.wav, STING.wav,
+  FULL.mp3); verify-lot showed those 4 files were genuinely MISSING from B2, not just unkeyed. They were small files;
+  the large ALT/FULL.wav uploaded fine. The reason the uploads failed was NOT captured (the app console line
+  `[b2UploadFile] ... FAILED: <message>` was not read), so the cause is unproven.
+- Repair (locked-down loop): upload-lot dry run -> live (uploaded 9, skippedAlreadyThere 31, failed 0) ->
+  repoint_sttt_hold_a.sql (9 guarded UPDATEs by sku_root + filename) -> audit PASS.
+  NOTE upload-lot's dry-run "wouldUpload" is the whole plan (40); the live run skips objects already in B2 with the same size.
+- Dirt Bowl Secrets (C32b5144): its 5 files were uploaded under the correct folder and the 5 mix_stems keys repointed
+  in the same SQL; the 5 old keys under `C32B44354_Dirt Bowl Secrets/` were HIDDEN with /api/b2/hide-keys (dry run: 5 live,
+  0 referenced, sizes matched; live: hidden 5, failed 0). Nothing deleted. The earlier OPEN item for Dirt Bowl B2 is CLOSED.
+- Code fixes in index.html (backup index.html.bak-b2retry-20261125): b2UploadFile now retries 3x with a fresh upload URL
+  (1.5s/3s backoff); the DUPE backfill only writes b2_key when the upload really succeeded (it used to write it
+  unconditionally). The app must be reloaded to pick these up. main.js's b2-upload-file handler (no retry/timeout;
+  JSON.parse on the response is outside a try/catch) was read but NOT changed.
+- OPEN: the staging folders for Devil In Disguise and Dusty Deceit may now be moved to _deleted (both files sets have
+  verified copies in SHIPPING and B2). Erik's call. Still open from before: titles C32B4433 (Clueless Schemer) and
+  C32B44344 (All About Control) keep an uppercase variant letter.
+- Read-only helpers saved: audit_recent_intake.sql, check_two_dupes.sql; request files hide-keys-dirtbowl-*.json.
+
+### Be The Wildfire intake failure and C32d SKU gap (2026-11-25)
+- Symptom: intake threw "No files could be copied ... Files may not be fully synced from Dropbox" for Be The Wildfire
+  (staging TEXAS WIVES/C32d_Be The Wildfire_Eb, 9 WAVs). That message fires when EVERY cp in the copy loop failed or
+  failed the size check; the real reason (cp error / size mismatch / mkdir error) is only in the app console.
+- Evidence gathered: all 9 staging files were fully downloaded (blocks matched sizes); a manual cp of 3 of them
+  (3 MB, 4 MB, 51 MB) into the same SHIPPING lot folder worked, exit 0 and exact byte counts. The retry then SUCCEEDED
+  (title saved 17:53 as C32d0084). Likely a Dropbox-timing failure on the earlier attempt (the staging folder was
+  modified minutes earlier), but the actual console error was never captured, so it is unproven.
+- Side effect: generateSku runs BEFORE the copy, so each failed attempt burns a SKU number. C32d went 006 -> 008
+  (007 burned); sku_sequences C32d = 9. Erik chose to leave the gap; Wildfire stays C32d0084. A guarded reset to 7 was
+  prepared but correctly refused to run because Wildfire had already saved.
+- Lot STTT_Season2 Hold A now: 11 songs / 90 files, shipping_lot_audit PASS, 90/90 verified in B2 (90 cosmetic
+  dbSizeUnrecorded warnings). Temporary _cp_test_wildfire folder was removed from SHIPPING.
+- Idea, not done: move SKU generation after a successful copy (or release the number on failure) so a failed
+  intake cannot burn a SKU.
