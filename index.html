@@ -11159,8 +11159,17 @@ async function confirmAllRoyaltyLines() {
   const bucketKey = s => s === 'confirmed' ? 'confirmed_count' : s === 'unmatched' ? 'unmatched_count' : s === 'ambiguous' ? 'ambiguous_count' : null
   const stmt = royaltyStatementsCache.find(rs => rs.id === currentRoyaltyStatementId)
 
+  // Added 2026-12-01, same fix as Cue Sheets' confirmSelectedCues() (Erik:
+  // "can we use the same progress bar for the royalty imports") -- this
+  // loop does one sequential network round-trip per line by design (see
+  // comment above the function), so a big statement just takes a while with
+  // no feedback otherwise.
+  const btn = document.querySelector('button[onclick^="confirmAllRoyaltyLines"]')
+  if (btn) btn.disabled = true
+
   let okCount = 0, failCount = 0
-  for (const line of targets) {
+  for (const [i, line] of targets.entries()) {
+    if (btn) btn.textContent = `Confirming ${i + 1}/${targets.length}…`
     const r = await fetch(`/api/royalties/lines/${line.id}/confirm`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sku_root: line.matched_sku_root, applyToAllInStatement: false })
@@ -11177,7 +11186,7 @@ async function confirmAllRoyaltyLines() {
 
   renderRoyaltyList()
   renderRoyaltyLines(currentRoyaltyLines)
-  toast(failCount ? `Confirmed ${okCount} of ${targets.length} (${failCount} failed)` : `Confirmed ${okCount} line${okCount === 1 ? '' : 's'}`, failCount ? 'error' : 'success')
+  appAlert(failCount ? `Confirmed ${okCount} of ${targets.length} (${failCount} failed)` : `Confirmed ${okCount} line${okCount === 1 ? '' : 's'}`, { type: failCount ? 'error' : 'success' })
 }
 
 // ── Missing Registrations tab (added 2026-09-29) ────────────────────────────
