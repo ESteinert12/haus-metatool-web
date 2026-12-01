@@ -8574,6 +8574,24 @@ async function importOneCueSheet(filePath, origName, hausPublisherNames, titlesI
         ([cueId, p]) => [cueId, p.name || null, p.role || null, p.pro || null, p.pct ? (parseFloat(p.pct) || null) : null]
       )
 
+      // Added 2026-11-18, Erik: "better flagging of the same episode being
+      // imported multiple times" -- the existing dedupe above only catches
+      // re-uploading the EXACT SAME filename for an episode. A re-export, a
+      // renamed file, or a second pass at the same episode under a different
+      // name slips past that check entirely and silently doubles cue counts
+      // (and downstream confirmed-$ aggregates). This does NOT block the
+      // import -- multiple genuinely different real sources for one episode
+      // (a PRO's own export vs. the production company's internal log) is a
+      // normal, legitimate case the sibling-sheet banner already accounts
+      // for -- it only surfaces the fact so a human notices and can judge
+      // which case this is, same posture as needsShowCode above.
+      const otherSheetsForEpisode = episodeId
+        ? (await client.query(
+            `SELECT id, source_filename, imported_at FROM cue_sheets WHERE episode_id = $1 AND id != $2 ORDER BY imported_at`,
+            [episodeId, cueSheetId]
+          )).rows
+        : []
+
       return {
         ok: true,
         origName,
@@ -8586,6 +8604,7 @@ async function importOneCueSheet(filePath, origName, hausPublisherNames, titlesI
         suggested: suggestedCount,
         unmatched: unmatchedCount,
         needsShowCode,
+        otherSheetsForEpisode,
       }
     }, 'cue-sheets import')
   } catch (e) {
@@ -8700,6 +8719,17 @@ app.get('/api/cue-sheets', async (req, res) => {
     // populated. This keeps every sheet groupable today, not just the ones
     // already backfilled, and the grouping only gets cleaner (fewer
     // spelling-variant splits) as show_id coverage grows over time.
+    // sibling_sheet_count (added 2026-11-18 alongside the import-time
+    // otherSheetsForEpisode flag -- Erik: "better flagging of the same
+    // episode being imported multiple times") -- a correlated subquery
+    // rather than another LEFT JOIN + COUNT: joining cue_sheets to itself
+    // on episode_id would fan out against the existing cue_sheet_cues join
+    // and inflate cue_count/confirmed_count etc, the exact double-counting
+    // bug class this codebase has hit before (cue sheets' own
+    // splitsMismatch() history, the Finances "aired N times" rollup). A
+    // scalar subquery avoids that entirely. NULL episode_id -> 0, not a
+    // count of every other NULL-episode sheet (those aren't siblings of
+    // each other, they're just unmatched).
     const r = await _pgRetry(`
       SELECT cs.*,
         e.program, e.episode_title AS episode, e.episode_num, e.air_date,
@@ -8708,7 +8738,11 @@ app.get('/api/cue-sheets', async (req, res) => {
         COUNT(c.id) FILTER (WHERE c.match_status = 'confirmed') AS confirmed_count,
         COUNT(c.id) FILTER (WHERE c.match_status = 'unmatched') AS unmatched_count,
         COUNT(c.id) FILTER (WHERE c.match_status = 'ambiguous') AS ambiguous_count,
-        COUNT(c.id) FILTER (WHERE c.match_status = 'suggested') AS suggested_count
+        COUNT(c.id) FILTER (WHERE c.match_status = 'suggested') AS suggested_count,
+        CASE WHEN cs.episode_id IS NOT NULL
+          THEN (SELECT COUNT(*) FROM cue_sheets cs2 WHERE cs2.episode_id = cs.episode_id AND cs2.id != cs.id)
+          ELSE 0
+        END AS sibling_sheet_count
       FROM cue_sheets cs
       LEFT JOIN episodes e ON e.id = cs.episode_id
       LEFT JOIN shows s ON s.id = e.show_id
