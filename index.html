@@ -10649,6 +10649,27 @@ async function openRoyaltyDetail(id) {
   renderRoyaltyLines(r.lines)
 }
 
+// Sub-pub tab classifier (2026-11-18): one-off ad/sync cues that were never
+// catalogued as a SKU and will never match the catalog via matchLineToTitles
+// -- confirmed real on BMI statements: 335 lines / 26 distinct titles, all
+// "RED BULL ..." and all credited to SDNYC MUSIC (a real HAUS publishing
+// entity, so this is real HAUS revenue, just not catalog-matchable).
+// Hardcoded to this one confirmed prefix per Erik's explicit call -- not a
+// general brand-list mechanism; revisit if/when another non-catalog brand
+// shows up.
+function royaltyLineIsSubPub(line) {
+  return /^RED BULL\b/i.test((line.title_raw || '').trim())
+}
+
+// Switches the Pub / Sub Pub tab for the currently-open statement, then
+// fully rebuilds (cheap, deliberate click, not a keystroke -- unlike
+// royaltyLineFilterChanged's debounced table-only rebuild) so the tab
+// buttons' active state stays in sync with _royaltyLineFilter.tab.
+function royaltyLineTabChanged(tab) {
+  _royaltyLineFilter.tab = tab
+  renderRoyaltyLines(currentRoyaltyLines)
+}
+
 function renderRoyaltyLines(lines) {
   currentRoyaltyLines = lines
   // Filter/sort state is kept across a confirm-triggered rebuild of this same
@@ -10657,7 +10678,7 @@ function renderRoyaltyLines(lines) {
   // to a different statement, so confirming a line doesn't silently clear
   // whatever the user had filtered/sorted down to.
   if (_royaltyLineFilter.forStatementId !== currentRoyaltyStatementId) {
-    _royaltyLineFilter = { q: '', status: '', col: null, dir: 1, forStatementId: currentRoyaltyStatementId }
+    _royaltyLineFilter = { q: '', status: '', col: null, dir: 1, tab: 'pub', forStatementId: currentRoyaltyStatementId }
   }
   const detail = document.getElementById('royalty-detail')
   if (!lines.length) { detail.innerHTML = `<div style="color:var(--text3);font-size:12px">No lines in this statement.</div>`; return }
@@ -10673,6 +10694,8 @@ function renderRoyaltyLines(lines) {
   // finding things, not for scoping a bulk action, and a hidden line that
   // silently didn't get confirmed would be a surprising, easy-to-miss gap.
   const confirmableLineCount = lines.filter(l => l.matched_sku_root && l.match_status !== 'confirmed').length
+  const subPubCount = lines.filter(royaltyLineIsSubPub).length
+  const pubCount = lines.length - subPubCount
   detail.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
       <div id="royalty-lines-count" style="font-size:12px;color:var(--text3)">${lines.length} lines · $${total.toFixed(2)} total</div>
@@ -10681,6 +10704,10 @@ function renderRoyaltyLines(lines) {
         ${stmt?.b2_key ? `<a href="/api/royalties/${currentRoyaltyStatementId}/original" target="_blank" class="btn" style="font-size:11px;padding:4px 8px;text-decoration:none">Download original</a>` : ''}
         <button class="btn" style="font-size:11px;padding:4px 8px;color:#c0392b" onclick="deleteRoyaltyStatement(${currentRoyaltyStatementId})">Delete statement</button>
       </div>
+    </div>
+    <div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--border)">
+      <button class="btn${_royaltyLineFilter.tab !== 'subpub' ? ' btn-primary' : ''}" style="font-size:11px;padding:4px 10px;border-radius:4px 4px 0 0" onclick="royaltyLineTabChanged('pub')">Pub (${pubCount})</button>
+      <button class="btn${_royaltyLineFilter.tab === 'subpub' ? ' btn-primary' : ''}" style="font-size:11px;padding:4px 10px;border-radius:4px 4px 0 0" onclick="royaltyLineTabChanged('subpub')">Sub Pub (${subPubCount})</button>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px">
       <input id="royalty-lines-filter" placeholder="Filter by title, payee, show/episode, or matched title…" oninput="royaltyLineFilterChanged()"
@@ -10763,6 +10790,9 @@ function renderRoyaltyLinesTableOnly() {
   const { q, status, col, dir } = _royaltyLineFilter
 
   let visible = currentRoyaltyLines.filter(line => {
+    const isSubPub = royaltyLineIsSubPub(line)
+    if (_royaltyLineFilter.tab === 'subpub' && !isSubPub) return false
+    if (_royaltyLineFilter.tab !== 'subpub' && isSubPub) return false
     if (status && line.match_status !== status) return false
     if (q) {
       const hay = `${line.title_raw || ''} ${line.payee_name || ''} ${line.show_name || ''} ${line.episode_name || ''} ${line.matched_title || ''}`.toLowerCase()
