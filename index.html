@@ -2317,17 +2317,27 @@ async function b2UploadFile(localPath, b2Name) {
     return null
   }
   const mime = localPath.endsWith('.mp3') ? 'audio/mpeg' : localPath.endsWith('.wav') ? 'audio/wav' : 'application/octet-stream'
-  const up = await window.haus.b2.getUploadUrl(b2BucketId)
-  if (!up.ok) {
-    console.error('[b2UploadFile] getUploadUrl FAILED:', up.error || up)
-    return null
+  // 2026-11-25: B2 uploads fail transiently (two TEXAS WIVES songs left files without a
+  // B2 key). B2's own guidance is to retry with a FRESH upload URL, so every attempt asks
+  // for a new one. Returns the download URL on success, null after all attempts fail --
+  // callers must keep treating null as "no confirmed B2 copy".
+  const MAX_ATTEMPTS = 3
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const up = await window.haus.b2.getUploadUrl(b2BucketId)
+      if (!up.ok) {
+        console.error(`[b2UploadFile] getUploadUrl FAILED (attempt ${attempt}/${MAX_ATTEMPTS}):`, up.error || up)
+      } else {
+        const r = await window.haus.b2.uploadFile(up.uploadUrl, up.uploadAuthToken, localPath, b2Name, mime)
+        if (r.ok) return r.downloadUrl
+        console.error(`[b2UploadFile] uploadFile FAILED (attempt ${attempt}/${MAX_ATTEMPTS}) ${b2Name}:`, r.error || r)
+      }
+    } catch (e) {
+      console.error(`[b2UploadFile] threw (attempt ${attempt}/${MAX_ATTEMPTS}) ${b2Name}:`, e && e.message || e)
+    }
+    if (attempt < MAX_ATTEMPTS) await new Promise(res => setTimeout(res, attempt * 1500))
   }
-  const r = await window.haus.b2.uploadFile(up.uploadUrl, up.uploadAuthToken, localPath, b2Name, mime)
-  if (!r.ok) {
-    console.error('[b2UploadFile] uploadFile FAILED:', r.error || r)
-    return null
-  }
-  return r.downloadUrl
+  return null
 }
 
 // ─── PostgreSQL helpers ─────────────────────────────────────
@@ -16746,9 +16756,17 @@ async function executeIntake(snapshot = null) {
                 const fileExists = await window.haus.shell.exec(`test -f "${localPath}" && echo exists`)
                 if ((fileExists?.stdout || '').trim() !== 'exists') continue
                 const b2Key = `${composerFolder}/${folderNameDupe}/${stem.filename}`
-                await b2UploadFile(localPath, b2Key)
-                await pgQ(`UPDATE mix_stems SET b2_key=$1 WHERE mix_stem_id=$2`, [b2Key, stem.mix_stem_id])
-                console.log(`[intake] B2 backfilled: ${b2Key}`)
+                // 2026-11-25: only record the key when the upload really succeeded. This used
+                // to write b2_key unconditionally, so a failed retry would have recorded a
+                // B2 copy that does not exist.
+                const backfilled = await b2UploadFile(localPath, b2Key)
+                if (backfilled) {
+                  await pgQ(`UPDATE mix_stems SET b2_key=$1 WHERE mix_stem_id=$2`, [b2Key, stem.mix_stem_id])
+                  console.log(`[intake] B2 backfilled: ${b2Key}`)
+                } else {
+                  console.error(`[intake] B2 backfill FAILED, b2_key left NULL: ${b2Key}`)
+                  _intakeUploadFailures.push({ title, fname: stem.filename })
+                }
               }
             }
           }
@@ -16843,21 +16861,31 @@ async function executeIntake(snapshot = null) {
       const src = `${d.path}/${fname}`
       _intakeProgress('Copying files…', newName)
       console.log('[executeIntake] rename:', fname, '→', newName)
-      const cpR = await window.haus.shell.exec(`cp "${src}" "${destDir}/${newName}"`)
-      if (cpR?.err) {
-        console.error('[executeIntake] cp error:', cpR.err, 'src:', src)
-        cpErrors++; cpFailed.push(`${fname} (${cpR.err})`)
-        continue
+      // 2026-11-25: Dropbox can refuse reads for a moment after it has touched a folder
+      // (Be The Wildfire and Come Dance With Me both failed the first time and copied fine
+      // later, with the files already downloaded). Try each file up to 3 times with a short
+      // wait, and keep the REAL error so it can be shown instead of a generic message.
+      let lastErr = null, copiedOk = false
+      for (let attempt = 1; attempt <= 3 && !copiedOk; attempt++) {
+        if (attempt > 1) await new Promise(r => setTimeout(r, (attempt - 1) * 2500))
+        const cpR = await window.haus.shell.exec(`cp "${src}" "${destDir}/${newName}"`)
+        if (cpR?.err) {
+          lastErr = cpR.err
+          console.error(`[executeIntake] cp error (attempt ${attempt}/3):`, cpR.err, 'src:', src)
+          continue
+        }
+        // cp reporting success is not proof the bytes arrived. Compare sizes.
+        const chk = await window.haus.shell.exec(`stat -f %z "${destDir}/${newName}"`)
+        const got  = parseInt(String(chk?.stdout || '').trim())
+        const want = srcSizes.get(fname)
+        if (!got || (want && got !== want)) {
+          lastErr = `copied ${got} of ${want} bytes`
+          console.error(`[executeIntake] size mismatch (attempt ${attempt}/3): ${newName} is ${got}, source is ${want}`)
+          continue
+        }
+        copiedOk = true
       }
-      // cp reporting success is not proof the bytes arrived. Compare sizes.
-      const chk = await window.haus.shell.exec(`stat -f %z "${destDir}/${newName}"`)
-      const got  = parseInt(String(chk?.stdout || '').trim())
-      const want = srcSizes.get(fname)
-      if (!got || (want && got !== want)) {
-        console.error(`[executeIntake] size mismatch: ${newName} is ${got}, source is ${want}`)
-        cpErrors++; cpFailed.push(`${fname} (copied ${got} of ${want} bytes)`)
-        continue
-      }
+      if (!copiedOk) { cpErrors++; cpFailed.push(`${fname} (${lastErr})`); continue }
       renamedFiles.push(newName)
     }
     // Safety check: if every copy failed, files weren't locally synced (Dropbox placeholder).
