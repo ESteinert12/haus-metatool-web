@@ -258,6 +258,7 @@ const ADMIN_ROUTES = [
   'POST /b2/rebuild-stem-keys',
   'GET /b2/heal',
   'GET /b2/hide-strays',
+  'POST /b2/hide-keys',
   'GET /b2/relocate-strays',
   'GET /b2/repair',
   'GET /b2/recover-broken',
@@ -7455,6 +7456,90 @@ app.get('/api/b2/hide-strays', async (req, res) => {
                remaining: candidates.length - todo.length, reportPath, failures: failures.slice(0, 30) })
   } catch (e) {
     console.error('[b2-hide] error:', e.message)
+    res.json({ ok: false, error: e.message })
+  }
+})
+
+// ─── Hide specific B2 keys ──────────────────────────────────────────────────
+// POST /api/b2/hide-keys   body: { keys: ["nimbus/...", ...], dryRun: false }
+//
+// /api/b2/hide-strays only touches loose objects OUTSIDE the collection folders, so it
+// can never hide a redundant copy that sits inside one (e.g. a second composer-folder
+// spelling under nimbus/). This hides exactly the keys it is handed, nothing else.
+// b2_hide_file only -- bytes stay recoverable; b2_delete_file_version is deliberately
+// not implemented here (standing rule).
+//
+// Guards: DRY RUN unless the body says dryRun:false explicitly. Every key must be a full
+// object key under a collection folder. A key that any mix_stems row still points at is
+// never hidden -- if ANY requested key is referenced the whole live run is refused,
+// same posture as hide-strays. A key not currently visible in B2 (already hidden, or
+// never existed) is reported as notFound and skipped.
+app.post('/api/b2/hide-keys', async (req, res) => {
+  if (!b2Auth) return res.json({ ok: false, error: 'B2 not authorized' })
+  if (!pgPool)  return res.json({ ok: false, error: 'DB not connected' })
+  const dryRun = req.body?.dryRun !== false
+  const raw = req.body?.keys
+  if (!Array.isArray(raw) || !raw.length) return res.json({ ok: false, error: 'body needs keys: ["nimbus/...", ...]' })
+  const keys = [...new Set(raw.map(k => String(k)))]
+  if (keys.length > 200) return res.json({ ok: false, error: `${keys.length} keys is over the 200 limit -- split the list` })
+  const bad = keys.filter(k => !k.includes('/') || k.startsWith('/') || k.endsWith('/') ||
+                               !COLLECTION_PREFIXES.includes(k.split('/')[0] + '/'))
+  if (bad.length) return res.json({ ok: false, error: 'every key must be a full object key under a collection folder', bad: bad.slice(0, 10) })
+  try {
+    const apiHost = b2Auth.apiUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+    const br = await _b2Retry({ method: 'GET', hostname: apiHost,
+      urlPath: `/b2api/v3/b2_list_buckets?accountId=${b2Auth.accountId}`,
+      headers: { 'Authorization': b2Auth.authorizationToken } }, 'list buckets')
+    const bucketId = (br.body.buckets || []).find(b => b.bucketName === 'haus-music')?.bucketId
+    if (!bucketId) return res.json({ ok: false, error: 'bucket haus-music not found' })
+
+    // Confirm each key is a live object right now, and capture size + upload time so the
+    // caller can see WHEN each copy was written before agreeing to hide it.
+    const found = [], notFound = []
+    for (const key of keys) {
+      const pr = new URLSearchParams({ bucketId, prefix: key, maxFileCount: '5' })
+      const lr = await _b2Retry({ method: 'GET', hostname: apiHost,
+        urlPath: `/b2api/v3/b2_list_file_names?${pr}`,
+        headers: { 'Authorization': b2Auth.authorizationToken } }, 'hide-keys lookup')
+      if (lr.status !== 200) return res.json({ ok: false, error: lr.body?.message || `list HTTP ${lr.status}` })
+      const hit = (lr.body.files || []).find(f => f.fileName === key)
+      if (hit) found.push({ key, size: hit.contentLength, uploaded: new Date(hit.uploadTimestamp).toISOString() })
+      else notFound.push(key)
+    }
+
+    // Ask Postgres only now, right before the answer is used.
+    const referenced = (await _pgRetry(
+      `SELECT DISTINCT b2_key FROM mix_stems WHERE b2_key = ANY($1::text[])`, [keys], 'hide-keys referenced'
+    )).rows.map(r => r.b2_key)
+    const refSet = new Set(referenced)
+    const candidates = found.filter(f => !refSet.has(f.key))
+    const counts = { requested: keys.length, liveInB2: found.length, notFound: notFound.length,
+                     stillReferenced: referenced.length, wouldHide: candidates.length }
+
+    if (dryRun) {
+      console.log(`[b2-hide-keys] DRY RUN — ${candidates.length} to hide, ${referenced.length} referenced, ${notFound.length} not found`)
+      return res.json({ ok: true, dryRun: true, counts, candidates, notFound, stillReferenced: referenced })
+    }
+    if (referenced.length) {
+      return res.json({ ok: false, error: `${referenced.length} requested keys are still referenced by mix_stems — refusing to hide anything`,
+                        stillReferenced: referenced.slice(0, 20), counts })
+    }
+    let hidden = 0
+    const failures = []
+    for (const c of candidates) {
+      try {
+        const r = await _b2Retry({ method: 'POST', hostname: apiHost,
+          urlPath: '/b2api/v3/b2_hide_file',
+          headers: { 'Authorization': b2Auth.authorizationToken, 'Content-Type': 'application/json' },
+          body: { bucketId, fileName: c.key } }, c.key)
+        if (r.status !== 200) { failures.push({ key: c.key, error: r.body?.message || `HTTP ${r.status}` }); continue }
+        hidden++
+      } catch (e) { failures.push({ key: c.key, error: e.message }) }
+    }
+    console.log(`[b2-hide-keys] done — ${hidden} hidden, ${failures.length} failed. Bytes are recoverable; nothing was deleted.`)
+    res.json({ ok: true, dryRun: false, counts, attempted: candidates.length, hidden, failed: failures.length, failures, notFound })
+  } catch (e) {
+    console.error('[b2-hide-keys] error:', e.message)
     res.json({ ok: false, error: e.message })
   }
 })
