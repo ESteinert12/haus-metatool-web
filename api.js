@@ -8721,15 +8721,22 @@ app.get('/api/cue-sheets', async (req, res) => {
     // spelling-variant splits) as show_id coverage grows over time.
     // sibling_sheet_count (added 2026-11-18 alongside the import-time
     // otherSheetsForEpisode flag -- Erik: "better flagging of the same
-    // episode being imported multiple times") -- a correlated subquery
-    // rather than another LEFT JOIN + COUNT: joining cue_sheets to itself
-    // on episode_id would fan out against the existing cue_sheet_cues join
-    // and inflate cue_count/confirmed_count etc, the exact double-counting
-    // bug class this codebase has hit before (cue sheets' own
-    // splitsMismatch() history, the Finances "aired N times" rollup). A
-    // scalar subquery avoids that entirely. NULL episode_id -> 0, not a
+    // episode being imported multiple times") -- originally a correlated
+    // subquery re-run once per outer row; changed 2026-12-01 (Erik: "why is
+    // it taking so long for the cue sheet list to load") to a single
+    // pre-aggregated subquery joined in once, same idea as the lots.lot_id
+    // fix (see claude/handoff-2026-11-17-collection-load-perf-fix.md) --
+    // N separate query executions replaced with one extra GROUP BY scan.
+    // Still not another direct LEFT JOIN cue_sheets-to-itself, though: that
+    // would fan out against the existing cue_sheet_cues join and inflate
+    // cue_count/confirmed_count etc, the exact double-counting bug class
+    // this codebase has hit before (cue sheets' own splitsMismatch()
+    // history, the Finances "aired N times" rollup) -- the sibling counts
+    // are computed in their own GROUP BY first, then joined in once per
+    // cs.id, after the fan-out-prone join. NULL episode_id -> 0, not a
     // count of every other NULL-episode sheet (those aren't siblings of
-    // each other, they're just unmatched).
+    // each other, they're just unmatched) -- sib.episode_id IS NOT NULL in
+    // the subquery's own WHERE, not just relying on the join condition.
     const r = await _pgRetry(`
       SELECT cs.*,
         e.program, e.episode_title AS episode, e.episode_num, e.air_date,
@@ -8739,15 +8746,18 @@ app.get('/api/cue-sheets', async (req, res) => {
         COUNT(c.id) FILTER (WHERE c.match_status = 'unmatched') AS unmatched_count,
         COUNT(c.id) FILTER (WHERE c.match_status = 'ambiguous') AS ambiguous_count,
         COUNT(c.id) FILTER (WHERE c.match_status = 'suggested') AS suggested_count,
-        CASE WHEN cs.episode_id IS NOT NULL
-          THEN (SELECT COUNT(*) FROM cue_sheets cs2 WHERE cs2.episode_id = cs.episode_id AND cs2.id != cs.id)
-          ELSE 0
-        END AS sibling_sheet_count
+        COALESCE(sib.sibling_count, 0) AS sibling_sheet_count
       FROM cue_sheets cs
       LEFT JOIN episodes e ON e.id = cs.episode_id
       LEFT JOIN shows s ON s.id = e.show_id
       LEFT JOIN cue_sheet_cues c ON c.cue_sheet_id = cs.id
-      GROUP BY cs.id, e.program, e.episode_title, e.episode_num, e.air_date, s.name
+      LEFT JOIN (
+        SELECT episode_id, COUNT(*) - 1 AS sibling_count
+        FROM cue_sheets
+        WHERE episode_id IS NOT NULL
+        GROUP BY episode_id
+      ) sib ON sib.episode_id = cs.episode_id
+      GROUP BY cs.id, e.program, e.episode_title, e.episode_num, e.air_date, s.name, sib.sibling_count
       ORDER BY cs.imported_at DESC
     `, [], 'cue-sheets list')
     res.json({ ok: true, cueSheets: r.rows })
