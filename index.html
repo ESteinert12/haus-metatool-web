@@ -9175,6 +9175,33 @@ function appPrompt(message, { defaultValue = '', required = false, placeholder =
   })
 }
 
+// Added 2026-11-18, Erik: "can we have a bigger pop up when the confirm
+// works more centered in the layout" -- the bottom-corner toast() was too
+// easy to miss after a batch confirm (confirmAllCues()/confirmSelectedCues()
+// on a big cue sheet can take a while -- see those functions -- so people
+// lost track of the button and didn't see the small corner toast land).
+// Same promise-less, auto-dismiss-or-click-to-close pattern as toast(),
+// just rendered as a centered modal like appConfirm/appPrompt instead of a
+// corner strip.
+function appAlert(message, { type = 'info', ms = 3500 } = {}) {
+  const modal = document.createElement('div')
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center'
+  const icon = type === 'success' ? 'ti-circle-check' : type === 'error' ? 'ti-alert-triangle' : 'ti-info-circle'
+  const color = type === 'success' ? '#2e7d32' : type === 'error' ? '#c0392b' : 'var(--text)'
+  modal.innerHTML = `
+    <div style="background:var(--bg);border-radius:var(--radius);padding:24px 28px;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.4);text-align:center">
+      <i class="ti ${icon}" style="font-size:32px;color:${color}"></i>
+      <div style="font-size:14px;line-height:1.5;color:var(--text)">${esc(String(message == null ? '' : message))}</div>
+    </div>`
+  const close = () => { modal.remove(); document.removeEventListener('keydown', onKey) }
+  modal.addEventListener('click', close)
+  const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter') close() }
+  document.addEventListener('keydown', onKey)
+  document.body.appendChild(modal)
+  if (ms) setTimeout(close, ms)
+  return modal
+}
+
 // ── Cue Sheets tab (added 2026-10, separate track from EBR) ────────────────
 let cueSheetsCache = []
 let currentCueSheetId = null
@@ -9956,8 +9983,19 @@ async function confirmSelectedCues() {
   const sheet = cueSheetsCache.find(cs => cs.id === currentCueSheetId)
   const bucketKey = s => s === 'confirmed' ? 'confirmed_count' : s === 'unmatched' ? 'unmatched_count' : s === 'ambiguous' ? 'ambiguous_count' : null
 
+  // Added 2026-12-01, Erik: "confirm all" was reported as "hanging" --
+  // turned out it was just slow (one sequential network round-trip per
+  // cue, by design -- see comment above) with zero feedback while it ran,
+  // so a sheet with a lot of unconfirmed cues looked frozen. This doesn't
+  // change that loop's behavior, it just shows progress on the buttons
+  // (both the top and bottom toolbar render the same onclick= markup, so
+  // both get updated) while it's running.
+  const btns = Array.from(document.querySelectorAll('button[onclick^="confirmAllCues"], button[onclick^="confirmSelectedCues"]'))
+  btns.forEach(b => { b.disabled = true })
+
   let okCount = 0, failCount = 0
-  for (const cueId of ids) {
+  for (const [i, cueId] of ids.entries()) {
+    btns.forEach(b => { b.textContent = `Confirming ${i + 1}/${ids.length}…` })
     const cue = currentCueSheetCues.find(c => c.id === cueId)
     if (!cue) continue
     const r = await fetch(`/api/cue-sheets/cues/${cueId}/confirm`, {
@@ -9977,7 +10015,7 @@ async function confirmSelectedCues() {
   selectedCueIds.clear()
   renderCueSheetList()
   renderCueSheetCues(currentCueSheetCues, currentCueSheetEpisode, currentCueSheetSiblings)
-  toast(failCount ? `Confirmed ${okCount} of ${ids.length} (${failCount} failed)` : `Confirmed ${okCount} cue${okCount === 1 ? '' : 's'}`, failCount ? 'error' : 'success')
+  appAlert(failCount ? `Confirmed ${okCount} of ${ids.length} (${failCount} failed)` : `Confirmed ${okCount} cue${okCount === 1 ? '' : 's'}`, { type: failCount ? 'error' : 'success' })
 }
 
 // ── Royalties tab (added 2026-10, separate track from EBR/cue sheets) ──────
