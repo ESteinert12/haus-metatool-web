@@ -9104,6 +9104,67 @@ async function ebrLogExport(fileName, seq, skus) {
   ).catch(() => {})
 }
 
+// Generic in-app replacements for the browser's native confirm()/prompt()
+// dialogs (added 2026-11-18, cue sheet UI cleanup -- Erik: "clean up the
+// cue sheet UI and make it more user friendly"). Same ad-hoc modal visual
+// pattern as showMoveLotModal above (there's no shared modal helper in this
+// file). Promise-based so a call site reads almost like the native version
+// it replaces: `if (!(await appConfirm('...'))) return`;
+// `const note = await appPrompt('...'); if (note === null) return`.
+function appConfirm(message, { confirmLabel = 'Confirm', danger = false } = {}) {
+  return new Promise(resolve => {
+    const modal = document.createElement('div')
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center'
+    modal.innerHTML = `
+      <div style="background:var(--bg);border-radius:var(--radius);padding:20px;width:360px;display:flex;flex-direction:column;gap:14px;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+        <div style="font-size:13px;line-height:1.5;color:var(--text)">${message}</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn" id="app-confirm-cancel">Cancel</button>
+          <button class="btn ${danger ? '' : 'btn-primary'}" id="app-confirm-ok" style="${danger ? 'background:#c0392b;border-color:#c0392b;color:#fff' : ''}">${esc(confirmLabel)}</button>
+        </div>
+      </div>`
+    const finish = (result) => { modal.remove(); document.removeEventListener('keydown', onKey); resolve(result) }
+    const onKey = e => { if (e.key === 'Escape') finish(false); if (e.key === 'Enter') finish(true) }
+    modal.addEventListener('click', e => { if (e.target === modal) finish(false) })
+    document.addEventListener('keydown', onKey)
+    modal.querySelector('#app-confirm-cancel').onclick = () => finish(false)
+    modal.querySelector('#app-confirm-ok').onclick = () => finish(true)
+    document.body.appendChild(modal)
+    modal.querySelector('#app-confirm-ok').focus()
+  })
+}
+
+function appPrompt(message, { defaultValue = '', required = false, placeholder = '', confirmLabel = 'Save' } = {}) {
+  return new Promise(resolve => {
+    const modal = document.createElement('div')
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center'
+    modal.innerHTML = `
+      <div style="background:var(--bg);border-radius:var(--radius);padding:20px;width:400px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+        <div style="font-size:13px;line-height:1.5;color:var(--text);white-space:pre-wrap">${message}</div>
+        <textarea class="form-input" id="app-prompt-input" rows="2" placeholder="${esc(placeholder)}" style="width:100%;box-sizing:border-box;resize:vertical;font-family:inherit">${esc(defaultValue)}</textarea>
+        <div id="app-prompt-error" style="font-size:11px;color:#c0392b;display:none">A note is required.</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn" id="app-prompt-cancel">Cancel</button>
+          <button class="btn btn-primary" id="app-prompt-ok">${esc(confirmLabel)}</button>
+        </div>
+      </div>`
+    const input = () => modal.querySelector('#app-prompt-input')
+    const finish = (result) => { modal.remove(); document.removeEventListener('keydown', onKey); resolve(result) }
+    const submit = () => {
+      const val = input().value.trim()
+      if (required && !val) { modal.querySelector('#app-prompt-error').style.display = ''; return }
+      finish(val)
+    }
+    const onKey = e => { if (e.key === 'Escape') finish(null) }
+    modal.addEventListener('click', e => { if (e.target === modal) finish(null) })
+    document.addEventListener('keydown', onKey)
+    modal.querySelector('#app-prompt-cancel').onclick = () => finish(null)
+    modal.querySelector('#app-prompt-ok').onclick = submit
+    document.body.appendChild(modal)
+    const el = input(); el.focus(); el.select()
+  })
+}
+
 // ── Cue Sheets tab (added 2026-10, separate track from EBR) ────────────────
 let cueSheetsCache = []
 let currentCueSheetId = null
