@@ -10928,14 +10928,42 @@ function royaltyLineFilterChanged() {
 // against the full catalog list -- which would show nearly every writer as
 // "missing" on every single line, a different but equally real false
 // positive.
+// Memoized 2026-12-01 (Erik: confirm button acting like it's hanging/crashing
+// the app on real BMI statements) -- royaltyWritersMismatch used to re-filter
+// the WHOLE currentRoyaltyLines array for every visible row (O(n) per row,
+// O(n^2) for the whole table), and that rebuild reruns on every single
+// Confirm click via renderRoyaltyLines -- not just Confirm All. One title can
+// repeat across hundreds of per-platform lines in a real BMI statement (see
+// the comment on this function below), so on a big statement this blocked
+// the main thread long enough to look exactly like "button reacts but row
+// never updates", or to make the tab unresponsive/crash outright. This
+// builds the same reported-writers-by-sku_root lookup once per render
+// (O(n)) instead of once per row, keyed off the currentRoyaltyLines array
+// identity so it's rebuilt only when the lines actually change (a fresh
+// statement load, or an overridden-match refetch) and reused as-is across a
+// confirm that just mutates match_status in place on the same array.
+let _royaltyReportedWritersCache = { forLines: null, map: null }
+function _royaltyReportedWritersMap() {
+  if (_royaltyReportedWritersCache.forLines === currentRoyaltyLines) return _royaltyReportedWritersCache.map
+  const map = new Map()
+  for (const l of currentRoyaltyLines) {
+    if (!l.matched_sku_root) continue
+    if ((l.payee_role || '').trim().toLowerCase() !== 'writer') continue
+    const name = resolveWriterAlias(l.payee_name)
+    if (!name) continue
+    if (!map.has(l.matched_sku_root)) map.set(l.matched_sku_root, [])
+    map.get(l.matched_sku_root).push(name)
+  }
+  _royaltyReportedWritersCache = { forLines: currentRoyaltyLines, map }
+  return map
+}
+
 function royaltyWritersMismatch(line) {
   const stmt = royaltyStatementsCache.find(rs => rs.id === currentRoyaltyStatementId)
   if (!stmt || stmt.format !== 'BMI') return null
   if (!line.matched_sku_root || !line.catalogWriters || !line.catalogWriters.length) return null
 
-  const reported = currentRoyaltyLines
-    .filter(l => l.matched_sku_root === line.matched_sku_root && (l.payee_role || '').trim().toLowerCase() === 'writer')
-    .map(l => resolveWriterAlias(l.payee_name)).filter(Boolean)
+  const reported = _royaltyReportedWritersMap().get(line.matched_sku_root) || []
   if (!reported.length) return null // nothing writer-role reported for this song at all -- say nothing, don't guess
 
   const onFile = line.catalogWriters.map(w => resolveWriterAlias(w.writer_name))

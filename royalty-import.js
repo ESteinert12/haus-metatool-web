@@ -1031,11 +1031,58 @@ function _fuzzyMatchRoyaltyHausWords(words, byWord) {
   return { candidate: best, score: bestScore }
 }
 
+// Known-generic royalty titles (Erik, 2026-12-01: "we know american pickers
+// cues is gonna be there every time") -- a PRO-reported title that is a
+// blanket placeholder for many unidentified background cues on a show (the
+// real distinguishing info, if any, lives in show_name/episode_name
+// instead -- see the schema comment on those columns), not a real song, so
+// it will NEVER resolve to one specific catalog SKU no matter how many
+// times it's re-imported. Confirmed real (2026-12-01 audit,
+// american-pickers-unmatched-report-20261201.csv): ~$810 across 244
+// distinct episode-groups, ALL credited to payee SDNYC MUSIC -- a real HAUS
+// publishing entity (same relationship as the Red Bull sub-pub case in
+// royaltyLineIsSubPub, index.html), so this is real HAUS revenue that
+// should be accounted for in every revenue total, just never routed
+// through the per-line Confirm workflow (there's no specific song to pick a
+// SKU for). General, maintainable mechanism per Erik's call -- a one-off
+// Red-Bull-style hardcode would mean repeating this whole block for every
+// future show that turns out to have the same generic-bucket-title
+// behavior; add entries here instead as more turn up. The payee check on
+// each entry is a safety net: it's title pattern AND payee, so a genuine
+// song that happens to share generic-sounding text from a different payee
+// is never silently auto-confirmed by title text alone.
+const KNOWN_GENERIC_ROYALTY_TITLES = [
+  {
+    titlePattern: /^AMERICAN PICKERS[\s-]*(BEST OF[\s-]*)?(BG[\s-]*)?CUES\b/i,
+    payee: 'SDNYC MUSIC',
+    note: 'Generic background-cue bucket for American Pickers, not a real song -- confirmed 2026-12-01',
+  },
+]
+
+function matchesKnownGenericRoyaltyTitle(titleRaw, payeeName) {
+  const t = (titleRaw || '').trim()
+  if (!t) return null
+  const payee = (payeeName || '').trim().toUpperCase()
+  return KNOWN_GENERIC_ROYALTY_TITLES.find(entry =>
+    entry.titlePattern.test(t) && (!entry.payee || payee === entry.payee.toUpperCase())
+  ) || null
+}
+
 // `format` is optional and new (2026-11-18) -- callers that don't pass it
 // (none left in api.js as of this change, but kept backward compatible for
 // any other caller) simply skip the format-gated truncation tier below,
 // never a behavior change to the tiers that already existed.
 function matchLineToTitles(line, titlesIndex, format) {
+  // Checked first, ahead of every real matching tier below -- a known
+  // generic-bucket title (see KNOWN_GENERIC_ROYALTY_TITLES above) should
+  // never spend any effort on title-matching tiers that can only ever fail
+  // for it anyway. candidates stays empty -- there is no SKU to pick, by
+  // design (api.js's matchedSku computation already only reads candidates
+  // for 'matched'/'suggested', so 'confirmed' here correctly ends up with
+  // matched_sku_root = null).
+  const generic = matchesKnownGenericRoyaltyTitle(line.titleRaw, line.payeeName)
+  if (generic) return { status: 'confirmed', candidates: [], confidence: `known-generic-bucket:${generic.note}` }
+
   const byNorm = _royaltyTitleIndexFor(titlesIndex)
   const norm = line.titleNormalized
   if (norm) {
@@ -1224,6 +1271,7 @@ module.exports = {
   parseRoyaltyStatementFile,
   parseEpisodeReferenceFile,
   matchLineToTitles,
+  matchesKnownGenericRoyaltyTitle,
   suggestEpisodeJoin,
   normTitle,
   titleToCamelKey,

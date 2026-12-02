@@ -259,6 +259,7 @@ const ADMIN_ROUTES = [
   'GET /b2/heal',
   'GET /b2/hide-strays',
   'POST /b2/hide-keys',
+  'POST /b2/rekey-sku',
   'GET /b2/relocate-strays',
   'GET /b2/repair',
   'GET /b2/recover-broken',
@@ -7553,6 +7554,126 @@ app.post('/api/b2/hide-keys', async (req, res) => {
   }
 })
 
+// ─── Re-key a SKU's B2 objects (server-side copy) ────────────────────────────
+// POST /api/b2/rekey-sku   body: { map: { "<oldSku>": "<newSku>", ... }, dryRun: false }
+//
+// For SKUs that must be renumbered (e.g. the 2026-09-25 R13a counter incident left
+// 10-character R13a15905x..R13a15942x SKUs). The new key is DERIVED from each
+// mix_stems.b2_key already on record: the one path segment that starts "<oldSku>_" gets
+// "<newSku>_" instead; every other segment (collection, composer folder, filename) is
+// untouched. Nothing is constructed.
+//
+// b2_copy_file only. The ORIGINAL objects are left in place and mix_stems is NOT touched
+// here -- the DB rename (SQL, one guarded transaction) and hide-keys on the old keys are
+// separate steps. DRY RUN unless the body says dryRun:false.
+//
+// Refuses (nothing copied) if: a map entry is malformed or collides; an old SKU is not
+// in titles; a new SKU already exists in titles; any derived key is already referenced
+// by a mix_stems row; an old key is not a live B2 object; a destination key already
+// exists in B2 with a different size; a key's folder segment does not match; or more than
+// 200 keys would be copied (split the map).
+app.post('/api/b2/rekey-sku', async (req, res) => {
+  if (!b2Auth) return res.json({ ok: false, error: 'B2 not authorized' })
+  if (!pgPool)  return res.json({ ok: false, error: 'DB not connected' })
+  const dryRun = req.body?.dryRun !== false
+  const map = req.body?.map
+  if (!map || typeof map !== 'object' || Array.isArray(map) || !Object.keys(map).length) {
+    return res.json({ ok: false, error: 'body needs map: { "<oldSku>": "<newSku>", ... }' })
+  }
+  const skuRe = /^[A-Z][0-9]{2}[a-z][0-9]{4,6}$/
+  const olds = Object.keys(map), news = olds.map(o => String(map[o]))
+  const badEntries = olds.filter((o, i) => !skuRe.test(o) || !skuRe.test(news[i]) || o === news[i])
+  if (badEntries.length) return res.json({ ok: false, error: 'malformed or identical SKU in map', bad: badEntries.slice(0, 10) })
+  if (new Set(news).size !== news.length) return res.json({ ok: false, error: 'two old SKUs map to the same new SKU' })
+  if (news.some(n => olds.includes(n))) return res.json({ ok: false, error: 'a new SKU is also an old SKU in this map -- split into separate runs' })
+  try {
+    const problems = []
+    const inTitles = (await _pgRetry(`SELECT sku_root FROM titles WHERE sku_root = ANY($1::text[])`, [olds], 'rekey old titles')).rows.map(r => r.sku_root)
+    olds.filter(o => !inTitles.includes(o)).forEach(o => problems.push({ sku: o, problem: 'old SKU not in titles' }))
+    const newExist = (await _pgRetry(`SELECT sku_root FROM titles WHERE sku_root = ANY($1::text[])`, [news], 'rekey new titles')).rows.map(r => r.sku_root)
+    newExist.forEach(n => problems.push({ sku: n, problem: 'new SKU already exists in titles' }))
+
+    const stems = (await _pgRetry(
+      `SELECT mix_stem_id, sku_root, filename, b2_key FROM mix_stems WHERE sku_root = ANY($1::text[]) AND b2_key IS NOT NULL ORDER BY sku_root, b2_key`,
+      [olds], 'rekey stems')).rows
+    const pairs = []
+    for (const r of stems) {
+      const segs = r.b2_key.split('/')
+      const hit = segs.map((sg, i) => sg.startsWith(r.sku_root + '_') ? i : -1).filter(i => i >= 0)
+      if (hit.length !== 1 || !COLLECTION_PREFIXES.includes(segs[0] + '/')) {
+        problems.push({ key: r.b2_key, problem: 'cannot derive new key (folder segment for the old SKU not found exactly once)' }); continue
+      }
+      const ns = map[r.sku_root]
+      const out = segs.slice(); out[hit[0]] = ns + segs[hit[0]].slice(r.sku_root.length)
+      pairs.push({ sku: r.sku_root, newSku: ns, from: r.b2_key, to: out.join('/') })
+    }
+    const noStems = olds.filter(o => !stems.some(r => r.sku_root === o))
+    noStems.forEach(o => problems.push({ sku: o, problem: 'no mix_stems rows with a b2_key' }))
+    if (pairs.length > 200) return res.json({ ok: false, error: `${pairs.length} keys is over the 200 limit -- split the map`, skus: olds.length })
+
+    const toKeys = pairs.map(p => p.to)
+    const refTo = (await _pgRetry(`SELECT DISTINCT b2_key FROM mix_stems WHERE b2_key = ANY($1::text[])`, [toKeys], 'rekey dest referenced')).rows.map(r => r.b2_key)
+    refTo.forEach(k => problems.push({ key: k, problem: 'destination key is already referenced by mix_stems' }))
+
+    const apiHost = b2Auth.apiUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+    const br = await _b2Retry({ method: 'GET', hostname: apiHost,
+      urlPath: `/b2api/v3/b2_list_buckets?accountId=${b2Auth.accountId}`,
+      headers: { 'Authorization': b2Auth.authorizationToken } }, 'list buckets')
+    const bucketId = (br.body.buckets || []).find(b => b.bucketName === 'haus-music')?.bucketId
+    if (!bucketId) return res.json({ ok: false, error: 'bucket haus-music not found' })
+
+    const lookup = async (key) => {
+      const pr = new URLSearchParams({ bucketId, prefix: key, maxFileCount: '5' })
+      const lr = await _b2Retry({ method: 'GET', hostname: apiHost,
+        urlPath: `/b2api/v3/b2_list_file_names?${pr}`,
+        headers: { 'Authorization': b2Auth.authorizationToken } }, 'rekey lookup')
+      if (lr.status !== 200) throw new Error(lr.body?.message || `list HTTP ${lr.status}`)
+      return (lr.body.files || []).find(f => f.fileName === key) || null
+    }
+    let toCopy = 0, alreadyThere = 0
+    for (const p of pairs) {
+      const src = await lookup(p.from)
+      if (!src) { problems.push({ key: p.from, problem: 'old key is not a live B2 object' }); continue }
+      p.size = src.contentLength; p.fromId = src.fileId
+      const dst = await lookup(p.to)
+      if (!dst) { p.status = 'toCopy'; toCopy++ }
+      else if (dst.contentLength === src.contentLength) { p.status = 'alreadyThere'; alreadyThere++ }
+      else problems.push({ key: p.to, problem: `destination exists with different size (${dst.contentLength} vs ${src.contentLength})` })
+    }
+    const counts = { skus: olds.length, keys: pairs.length, toCopy, alreadyThere, problems: problems.length }
+
+    if (dryRun || problems.length) {
+      const reportPath = path.join(__dirname, `b2-rekey-${dryRun ? 'dry' : 'refused'}-${Date.now()}.json`)
+      try { fs.writeFileSync(reportPath, JSON.stringify({ generated: new Date().toISOString(), counts, problems, pairs }, null, 2)) } catch (e) {}
+      console.log(`[b2-rekey] ${dryRun ? 'DRY RUN' : 'REFUSED'} -- ${toCopy} to copy, ${alreadyThere} already there, ${problems.length} problems`)
+      if (!dryRun) return res.json({ ok: false, error: 'problems found -- nothing copied', counts, problems: problems.slice(0, 30), reportPath })
+      return res.json({ ok: true, dryRun: true, counts, problems: problems.slice(0, 30), reportPath, sample: pairs.slice(0, 6).map(({ fromId, ...r }) => r) })
+    }
+
+    let copied = 0
+    const failures = []
+    for (const p of pairs.filter(x => x.status === 'toCopy')) {
+      try {
+        const r = await _b2Retry({ method: 'POST', hostname: apiHost,
+          urlPath: '/b2api/v3/b2_copy_file',
+          headers: { 'Authorization': b2Auth.authorizationToken, 'Content-Type': 'application/json' },
+          body: { sourceFileId: p.fromId, fileName: p.to, destinationBucketId: bucketId } }, p.to)
+        if (r.status !== 200) { failures.push({ ...p, error: r.body?.message || `HTTP ${r.status}` }); continue }
+        if (r.body.contentLength !== p.size) { failures.push({ ...p, error: `copy landed ${r.body.contentLength}, expected ${p.size}` }); continue }
+        copied++
+      } catch (e) { failures.push({ ...p, error: e.message }) }
+    }
+    const reportPath = path.join(__dirname, `b2-rekey-live-${Date.now()}.json`)
+    try { fs.writeFileSync(reportPath, JSON.stringify({ generated: new Date().toISOString(), counts, copied, failures,
+      pairs: pairs.map(({ fromId, ...r }) => r) }, null, 2)) } catch (e) {}
+    console.log(`[b2-rekey] done -- ${copied} copied within B2, ${failures.length} failed. Originals untouched; mix_stems untouched.`)
+    res.json({ ok: true, dryRun: false, counts, copied, alreadyThere, failed: failures.length, failures: failures.slice(0, 30), reportPath })
+  } catch (e) {
+    console.error('[b2-rekey] error:', e.message)
+    res.json({ ok: false, error: e.message })
+  }
+})
+
 app.post('/api/b2/download-file', async (req, res) => {
   if (!b2Auth) return res.json({ ok: false, error: 'B2 not authorized' })
   const { url, destPath } = req.body
@@ -9116,7 +9237,7 @@ app.get('/api/cue-sheets/title-search', async (req, res) => {
 // `royalty_statements` row, and every line -- or none of it does.
 const ROYALTY_LINE_COLS = ['statement_id', 'title_raw', 'title_normalized', 'payee_name', 'payee_role', 'amount',
   'usage_type', 'country', 'work_id', 'show_name', 'episode_name', 'bonus_amount', 'match_status', 'matched_sku_root',
-  'matched_episode_id']
+  'matched_episode_id', 'confirmed_by', 'confirmed_at']
 
 function royaltyHeaderSignature(fields) {
   return crypto.createHash('sha256').update(fields.map(f => String(f).trim().toUpperCase()).join('|')).digest('hex')
@@ -9244,7 +9365,20 @@ async function importOneRoyaltyStatement(filePath, origName, titlesIndex, import
       // match_status stays 'suggested' (shown distinctly in the UI) rather
       // than 'matched' until a human actually clicks Confirm -- never
       // silently treated as matched here or anywhere downstream.
-      let matchedCount = 0, unmatchedCount = 0, ambiguousCount = 0, suggestedCount = 0
+      //
+      // 2026-12-01: also 'confirmed' directly out of matchLineToTitles, for
+      // a KNOWN_GENERIC_ROYALTY_TITLES hit (see that file) -- a title that's
+      // a blanket non-song placeholder (e.g. "AMERICAN PICKERS-CUES") but
+      // real revenue from a real HAUS publisher (payee SDNYC MUSIC, same
+      // relationship as the Red Bull sub-pub case). Erik's call: these are
+      // accounted for in every $ total immediately (match_status =
+      // 'confirmed', same as everywhere else 'confirmed' is summed) but
+      // never need a human to click Confirm -- there's no specific song to
+      // pick a SKU for, so matched_sku_root stays null and confirmed_by is
+      // stamped 'system:known-generic-title' rather than left null (which
+      // would otherwise read as "nobody has ever looked at this"), unlike a
+      // real person confirming through the UI.
+      let matchedCount = 0, unmatchedCount = 0, ambiguousCount = 0, suggestedCount = 0, autoConfirmedCount = 0
       const lineRows = []
       const episodeCache = new Map() // show_id -> episodes[], scoped to this one import
 
@@ -9253,9 +9387,12 @@ async function importOneRoyaltyStatement(filePath, origName, titlesIndex, import
         if (m.status === 'matched') matchedCount++
         else if (m.status === 'ambiguous') ambiguousCount++
         else if (m.status === 'suggested') suggestedCount++
+        else if (m.status === 'confirmed') autoConfirmedCount++
         else unmatchedCount++
 
         const matchedSku = (m.status === 'matched' || m.status === 'suggested') && m.candidates.length === 1 ? m.candidates[0].sku_root : null
+        const confirmedBy = m.status === 'confirmed' ? 'system:known-generic-title' : null
+        const confirmedAt = m.status === 'confirmed' ? new Date() : null
 
         let matchedEpisodeId = null
         try {
@@ -9265,7 +9402,7 @@ async function importOneRoyaltyStatement(filePath, origName, titlesIndex, import
 
         lineRows.push([statementId, line.titleRaw, line.titleNormalized, line.payeeName || null, line.payeeRole || null, line.amount,
            line.usageType || null, line.country || null, line.workId || null, line.showName || null, line.episodeName || null,
-           line.bonusAmount || null, m.status, matchedSku, matchedEpisodeId])
+           line.bonusAmount || null, m.status, matchedSku, matchedEpisodeId, confirmedBy, confirmedAt])
       }
 
       await _bulkInsert(client, 'royalty_statement_lines', ROYALTY_LINE_COLS, lineRows, row => row)
@@ -9281,6 +9418,7 @@ async function importOneRoyaltyStatement(filePath, origName, titlesIndex, import
         ambiguous: ambiguousCount,
         suggested: suggestedCount,
         unmatched: unmatchedCount,
+        autoConfirmed: autoConfirmedCount,
         statementTotal: parsed.meta.statementTotal,
       }
     }, 'royalty-import')
@@ -9366,12 +9504,13 @@ async function previewRoyaltyStatement(filePath, origName, titlesIndex, mappingO
     }
   }
 
-  let matchedCount = 0, unmatchedCount = 0, ambiguousCount = 0, suggestedCount = 0
+  let matchedCount = 0, unmatchedCount = 0, ambiguousCount = 0, suggestedCount = 0, autoConfirmedCount = 0
   for (const line of parsed.lines) {
     const m = matchLineToTitles(line, titlesIndex, parsed.format)
     if (m.status === 'matched') matchedCount++
     else if (m.status === 'ambiguous') ambiguousCount++
     else if (m.status === 'suggested') suggestedCount++
+    else if (m.status === 'confirmed') autoConfirmedCount++
     else unmatchedCount++
   }
 
@@ -9385,6 +9524,7 @@ async function previewRoyaltyStatement(filePath, origName, titlesIndex, mappingO
     ambiguous: ambiguousCount,
     suggested: suggestedCount,
     unmatched: unmatchedCount,
+    autoConfirmed: autoConfirmedCount,
     statementTotal: parsed.meta.statementTotal,
     duplicateBlock,
     matchedTemplateId: resolved.matchedTemplateId || null,

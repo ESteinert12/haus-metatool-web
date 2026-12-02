@@ -1,0 +1,18 @@
+require('dotenv').config();
+const { Pool } = require('pg');
+const p = new Pool({ connectionString: process.env.DATABASE_URL });
+
+const titles = [
+  'DANA FLYNN','CYNTHIA CAMPBELL RAY','AMBER BURCH PAZUZU ALGARAD','CLARA RECTOR',
+  'CONSTANCE TOMICH','CYNTHIA PHILLIPS','FALICIA BLAKELY','GEORGINA MISNER',
+  'KIMBERLEY BAILY','LYNN BOYD','MARIE STRICKLAND','SUSAN BAKER','WENDI MAE DAVIDSON',
+  'MOTORCYCLE MANCAVE','AUBURNED OVER AND OUT',"IT'S ALL HAPPENING AGAIN CUTDOWN",
+  'SECRETS REVEALED','MAY THE BEST WOMAN WIN','HOUSE DIVIDED','SUMMER UNDER PRESSURE',
+  'WORST KEPT SECRET','PERFECT SUMMER STORM','BOY IS MINE','DEATH DOWN THE AISLE',
+  'DIE THE KNOT','DROWNED BY FATE','PUSHED TO KILL','SMOKEY MOUNTAIN LOVE','UNHOLY MATRIMONY',
+];
+
+p.query(
+  'SELECT id, program, episode_title, show_id FROM episodes WHERE episode_title = ANY($1) ORDER BY program, episode_title',
+  [titles]
+).then(r => { console.table(r.rows); p.end(); });
