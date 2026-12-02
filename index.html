@@ -19705,6 +19705,11 @@ function handleRefreshB2Cache() {
       blurb: 'Clients, contacts, deals and the books.',
       items: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
   }
+  // Gradient per theme for the Home group cards (mirrors --grad-a/b/c in #atmos-theme).
+  const THEME_GRAD = {
+    sunset: ['#d6336c', '#e8a33d', '#0e8f82'], ocean: ['#3b3fa0', '#1596a9', '#e8714f'],
+    berry: ['#7a2258', '#e2946b', '#1f8f5f'], orchid: ['#c6177e', '#6e2fc9', '#ff4fa3'],
+  }
   const ATMOS_SECTION_THEME = { today: 'quiet', settings: 'quiet', cuesheets: 'haus', royalties: 'haus' }
   const ATMOS_DESC = {
     inbox: 'Your Gmail inbox, inside the app.',
@@ -19796,12 +19801,8 @@ function handleRefreshB2Cache() {
       <div class="al-stats">${stat('qa', 'ti-alert-triangle', 'Needs Eyeballs')}${stat('finish', 'ti-clock-edit', 'Finish Queue')}${stat('intake', 'ti-inbox', 'In intake')}${stat('cuesheets', 'ti-music-check', 'Cue Sheets')}</div>`
     // Group cards wear their own group's colours, not Today's.
     host.querySelectorAll('.al-group').forEach(el => {
-      const th = el.dataset.themePreview
-      const prev = document.documentElement.dataset.theme
-      document.documentElement.dataset.theme = th
-      const cs = getComputedStyle(document.documentElement)
-      el.style.background = `linear-gradient(130deg,${cs.getPropertyValue('--grad-a')},${cs.getPropertyValue('--grad-b')} 60%,${cs.getPropertyValue('--grad-c')} 125%)`
-      document.documentElement.dataset.theme = prev
+      const [ga, gb, gc] = THEME_GRAD[el.dataset.themePreview] || THEME_GRAD.ocean
+      el.style.background = `linear-gradient(130deg,${ga},${gb} 60%,${gc} 125%)`
     })
   }
 
@@ -19818,9 +19819,8 @@ function handleRefreshB2Cache() {
     if (id === 'today') renderLauncher()
     renderCrumbs(id)
   }
-  const _wrapped = window.navigate
-  // openGroup goes through the wrapper too (theme + crumbs)
-  function goGroup(g, pick) { currentGroup = g; groupPick = pick || null; _wrapped('group') }
+  const atmosNavigate = window.navigate
+  function goGroup(g, pick) { currentGroup = g; groupPick = pick || null; atmosNavigate('group') }
 
   // ---- one click handler for every launcher / group / crumb button ----
   document.addEventListener('click', e => {
@@ -19828,7 +19828,7 @@ function handleRefreshB2Cache() {
     if (t.closest('#sidebar')) return
     if (t.dataset.pick) { groupPick = t.dataset.pick; renderGroup(); return }
     if (t.dataset.group) { goGroup(t.dataset.group); return }
-    if (t.dataset.go) _wrapped(t.dataset.go)
+    if (t.dataset.go) atmosNavigate(t.dataset.go)
   })
 
   // ---- move DB status + account from the old sidebar into the title bar ----
@@ -19847,7 +19847,10 @@ function handleRefreshB2Cache() {
   const dysKey = () => 'atmos.dyslexic.' + ((typeof currentUser !== 'undefined' && currentUser?.username) || 'default')
   function applyDys() { let on = false; try { on = localStorage.getItem(dysKey()) === '1' } catch (_) {} document.body.classList.toggle('dyslexic-font', on); const cb = document.getElementById('atmos-dyslexic'); if (cb) cb.checked = on }
   document.getElementById('atmos-dyslexic')?.addEventListener('change', e => { try { localStorage.setItem(dysKey(), e.target.checked ? '1' : '0') } catch (_) {} applyDys() })
-  applyDys(); setInterval(applyDys, 5000) // picks up sign-in / user switch
+  applyDys()
+  // Re-apply when the signed-in user changes (the account name in the title bar is rewritten on sign-in/out).
+  const who = document.getElementById('user-name')
+  if (who) new MutationObserver(applyDys).observe(who, { childList: true, characterData: true, subtree: true })
 
   setTheme('quiet'); renderLauncher(); renderCrumbs('today')
 })()
