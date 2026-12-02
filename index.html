@@ -6,6 +6,7 @@
 <title>HAUS Workspace</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -309,6 +310,127 @@ webview{flex:1;border:none}
 </script>
 <!-- ✅ XSS PROTECTION: DOMPurify library -->
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+<style id="atmos-theme">
+/* ===== ATMOSPHERE global theme pass (2026-12-02) =====================
+   Ported from Claude outputs/global-theme-pass-v2-home.html (approved).
+   Shared chrome only: type, surfaces, depth, buttons, inputs, title bar.
+   Each section picks its own palette via <html data-theme="..."> -- see
+   ATMOS_SECTION_THEME in the atmos-shell script at the bottom of the file.
+   Status colours (--attn/--mid/--done) always read red/amber/green.
+   Hundreds of inline hexes (#0b2a5b, sage, #C0C9CD) are NOT touched here:
+   per DESIGN_COLORS.md those get promoted screen by screen, not in bulk. */
+@font-face{font-family:'OpenDyslexic';src:url('https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'OpenDyslexic';src:url('https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{
+  --bg:#f6f2ea;--bg2:#efe9de;--bg3:#fffdf8;
+  --text:#14231d;--text2:#56625b;--text3:#7d8781;
+  --border:rgba(20,40,30,0.12);--border2:rgba(20,40,30,0.20);
+  --ink:#0f201a;--radius:14px;--radius-sm:8px;
+  --font-ui:'Manrope',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-head:'Playfair Display',Georgia,serif;
+  --shadow-sm:0 1px 2px rgba(10,40,30,.08),0 1px 1px rgba(10,40,30,.06);
+  --shadow-md:0 6px 18px rgba(10,40,30,.14),0 2px 4px rgba(10,40,30,.08);
+  --shadow-lg:0 16px 38px rgba(10,40,30,.20),0 4px 10px rgba(10,40,30,.10);
+  --accent:var(--grad-a);
+}
+:root,:root[data-theme="ocean"]{--grad-a:#3b3fa0;--grad-b:#1596a9;--grad-c:#e8714f;--attn:#c6512f;--attn-deep:#9c3e22;--attn-pale:#fbe2d7;--mid:#caa23a;--mid-deep:#9c7c22;--mid-pale:#f8edd2;--done:#0f8f88;--done-deep:#0a6b65;--done-pale:#d8f1ee}
+:root[data-theme="haus"]{--grad-a:#e8714f;--grad-b:#f3a878;--grad-c:#13a883;--attn:#e8714f;--attn-deep:#c6512f;--attn-pale:#fbe2d7;--mid:#f3a878;--mid-deep:#d6854f;--mid-pale:#fdecd9;--done:#13a883;--done-deep:#0c7a60;--done-pale:#d7f3ea}
+:root[data-theme="orchid"]{--grad-a:#c6177e;--grad-b:#6e2fc9;--grad-c:#ff4fa3;--attn:#e8294f;--attn-deep:#b8123a;--attn-pale:#fde0e6;--mid:#6e2fc9;--mid-deep:#4a1b8f;--mid-pale:#ece0fb;--done:#20c96a;--done-deep:#128a48;--done-pale:#d8f8e6}
+:root[data-theme="sunset"]{--grad-a:#d6336c;--grad-b:#e8a33d;--grad-c:#0e8f82;--attn:#d6336c;--attn-deep:#a82350;--attn-pale:#fbdce6;--mid:#e8a33d;--mid-deep:#b87c1f;--mid-pale:#fcecd2;--done:#0e8f82;--done-deep:#0a6b61;--done-pale:#d9f2ef}
+:root[data-theme="berry"]{--grad-a:#7a2258;--grad-b:#e2946b;--grad-c:#1f8f5f;--attn:#a3294f;--attn-deep:#7c1d3a;--attn-pale:#f7dde6;--mid:#d98a3d;--mid-deep:#aa6a26;--mid-pale:#f9e7d1;--done:#1f8f5f;--done-deep:#166b47;--done-pale:#dcf2e6}
+:root[data-theme="quiet"]{--grad-a:#5c5f93;--grad-b:#4f8089;--grad-c:#c98a72;--attn:#ab6353;--attn-deep:#854d40;--attn-pale:#f1e2dd;--mid:#b2975f;--mid-deep:#8a7544;--mid-pale:#f0e8d5;--done:#4f8580;--done-deep:#3c6662;--done-pale:#dceae8;--bg:#f2f1ec;--bg2:#e9e8e2;--bg3:#fbfaf7;--text:#282a2d;--text2:#5d6264;--text3:#7f8587;--ink:#282a2d}
+
+body{font-family:var(--font-ui);-webkit-font-smoothing:antialiased}
+body.dyslexic-font,body.dyslexic-font *{font-family:'OpenDyslexic','Comic Sans MS',sans-serif!important}
+body.dyslexic-font{letter-spacing:.02em}
+
+/* No persistent nav rail: Today is the launcher. The old #sidebar stays in
+   the DOM (badges, admin-only flags and code still reference it). */
+#sidebar{display:none!important}
+#main{background:
+  radial-gradient(1000px 420px at 0% -10%,color-mix(in srgb,var(--grad-a) 10%,transparent),transparent 60%),
+  radial-gradient(800px 420px at 100% 0%,color-mix(in srgb,var(--grad-c) 10%,transparent),transparent 55%),var(--bg)}
+
+/* Title bar = app chrome: breadcrumb back-links + DB status + account */
+#drag{background:color-mix(in srgb,var(--grad-a) 45%,#0c1220);box-shadow:0 1px 0 rgba(255,255,255,.06);padding-right:12px;transition:background .25s}
+#atmos-crumbs{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.7);-webkit-app-region:no-drag;min-width:0}
+#atmos-crumbs button{all:unset;cursor:pointer;color:rgba(255,255,255,.85);font-weight:600;padding:4px 7px;border-radius:6px}
+#atmos-crumbs button:hover,#atmos-crumbs button:focus-visible{background:rgba(255,255,255,.14);color:#fff}
+#atmos-crumbs .here{color:#fff;font-weight:700;padding:4px 2px}
+#atmos-crumbs .sep{opacity:.45}
+#drag .sidebar-bottom{margin:0 0 0 auto;padding:0;border:0;display:flex;align-items:center;gap:14px;-webkit-app-region:no-drag}
+#drag .sidebar-bottom>div:first-child{padding:0!important}
+#drag .user-row{margin:0;padding:3px 6px}
+#drag .avatar{width:24px;height:24px}
+#drag #user-menu{top:calc(100% + 6px);bottom:auto;left:auto;right:0;width:220px}
+
+/* Section header */
+.topbar{height:56px;padding:0 24px;border-bottom:0;background:linear-gradient(120deg,var(--grad-a) 0%,var(--grad-b) 60%,var(--grad-c) 120%);box-shadow:var(--shadow-md);position:relative;z-index:2}
+.topbar h1{font-family:var(--font-head);font-size:20px;font-weight:700;color:#fff;letter-spacing:-.01em;text-shadow:0 1px 3px rgba(0,0,0,.18)}
+.topbar-sub{color:rgba(255,255,255,.85)}
+
+/* Surfaces + depth */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
+.card-title{color:var(--text2);font-weight:700;letter-spacing:.07em}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm)}
+.stat-val{font-family:var(--font-head);font-size:26px;color:var(--ink)}
+.track-list,.assign-list,.assign-detail,.file-pane,.intake-form,.deal-card,.contact-card{border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+.track-detail-title{font-family:var(--font-head)}
+
+/* Buttons + inputs */
+.btn{font-weight:600;border-radius:8px;border:1px solid var(--border2);box-shadow:var(--shadow-sm);transition:transform .08s,box-shadow .12s,background .1s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.btn:active{transform:none;box-shadow:var(--shadow-sm)}
+.btn.primary{background:linear-gradient(135deg,var(--grad-a),var(--grad-c));border:0;color:#fff}
+.btn.primary:hover{opacity:1;filter:brightness(1.08)}
+.btn:focus-visible,.form-input:focus,.setting-input:focus,.search-bar:focus-within{outline:none;border-color:var(--grad-b);box-shadow:0 0 0 3px color-mix(in srgb,var(--grad-b) 22%,transparent)}
+.search-bar{border-radius:10px;background:var(--bg3);box-shadow:var(--shadow-sm)}
+.pill{border-radius:999px}
+
+/* ===== Today launcher ===== */
+#atmos-launcher{margin-bottom:18px}
+.al-hello{display:flex;align-items:baseline;gap:12px;margin:2px 0 14px}
+.al-hello h2{font-family:var(--font-head);font-size:26px;color:var(--ink);font-weight:700}
+.al-hello span{font-size:12px;color:var(--text3)}
+.al-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.al-group{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:var(--radius);color:#fff;position:relative;overflow:hidden;min-height:132px;box-shadow:var(--shadow-md);transition:transform .14s,box-shadow .18s}
+.al-group::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 55%);pointer-events:none}
+.al-group:hover,.al-group:focus-visible{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.al-group:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.al-group i{font-size:24px}
+.al-group b{font-family:var(--font-head);font-size:19px}
+.al-group small{font-size:12px;line-height:1.45;color:rgba(255,255,255,.9)}
+.al-group .al-count{position:absolute;top:16px;right:16px;font-size:11px;font-weight:700;background:rgba(0,0,0,.22);padding:2px 9px;border-radius:999px}
+.al-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.al-stat{all:unset;box-sizing:border-box;cursor:pointer;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);padding:13px 16px;display:flex;align-items:center;gap:12px;transition:transform .1s,box-shadow .15s}
+.al-stat:hover,.al-stat:focus-visible{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.al-stat:focus-visible{outline:3px solid var(--grad-b);outline-offset:1px}
+.al-stat i{font-size:20px;color:var(--grad-a)}
+.al-stat .v{font-family:var(--font-head);font-size:22px;font-weight:700;color:var(--ink);min-width:24px}
+.al-stat .l{font-size:12px;color:var(--text2);font-weight:600}
+
+/* ===== Group page (side panel + detail, same pattern as Cue Sheets) ===== */
+#section-group.active{display:flex;padding:0;overflow:hidden}
+.ag-side{width:250px;flex-shrink:0;overflow-y:auto;color:#fff;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(8,20,16,.30),rgba(8,20,16,.55) 60%,rgba(8,20,16,.70)),linear-gradient(170deg,var(--grad-a),var(--grad-b) 50%,var(--grad-c));box-shadow:4px 0 14px rgba(0,0,0,.14)}
+.ag-head{padding:14px 18px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:rgba(255,255,255,.8);border-bottom:1px solid rgba(255,255,255,.14)}
+.ag-item{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 18px;font-size:13px;font-weight:600;border-left:3px solid transparent;border-bottom:1px solid rgba(255,255,255,.08)}
+.ag-item:hover,.ag-item:focus-visible{background:rgba(255,255,255,.12)}
+.ag-item.active{background:rgba(255,255,255,.18);border-left-color:#fff}
+.ag-item i{font-size:16px;opacity:.9}
+.ag-item .nav-badge{margin-left:auto;background:rgba(0,0,0,.25);color:#fff}
+.ag-extra{margin-top:auto;padding:14px 18px;border-top:1px solid rgba(255,255,255,.14)}
+.ag-extra label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.8);margin-bottom:6px}
+.ag-extra select{width:100%!important;height:32px!important;font-size:12px!important;border-radius:8px!important}
+.ag-detail{flex:1;min-width:0;overflow-y:auto;padding:28px 32px}
+.ag-detail h2{font-family:var(--font-head);font-size:26px;color:var(--ink);margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.ag-detail h2 i{color:var(--grad-a);font-size:24px}
+.ag-detail p{font-size:14px;line-height:1.6;color:var(--text2);max-width:560px;margin-bottom:18px}
+.ag-open{font-size:13px!important;padding:9px 16px!important}
+.ag-empty{color:var(--text3);font-size:14px;padding-top:40px}
+@media (max-width:760px){#section-group.active{flex-direction:column}.ag-side{width:auto;max-height:45%}}
+</style>
+
 </head>
 <body>
 
@@ -351,6 +473,7 @@ webview{flex:1;border:none}
 </div>
 
 <div id="drag">
+  <nav id="atmos-crumbs" aria-label="Breadcrumb"></nav>
 </div>
 
 
@@ -471,8 +594,15 @@ webview{flex:1;border:none}
   </div>
 
   <!-- TODAY -->
+  <!-- GROUP PAGE (launcher level 2: side panel + detail) -->
+  <div class="section" id="section-group">
+    <div class="ag-side" id="ag-side"></div>
+    <div class="ag-detail" id="ag-detail"></div>
+  </div>
+
   <div class="section active" id="section-today">
     <div class="today-main">
+      <div id="atmos-launcher"></div>
       <div class="grid-2" style="margin-bottom:14px">
         <div class="card">
           <div class="card-title">Inbox highlights</div>
@@ -1316,6 +1446,14 @@ webview{flex:1;border:none}
         <div class="setting-row">
           <div><div class="setting-label" id="settings-account-name" style="font-weight:600"></div><div class="setting-sub" id="settings-account-username" style="font-family:monospace"></div></div>
           <button class="btn" onclick="showChangePasswordModal()"><i class="ti ti-key"></i> Change Password</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-title">Accessibility</div>
+        <div class="setting-row">
+          <div style="flex:1"><label class="setting-label" for="atmos-dyslexic">Dyslexia-friendly font</label><div class="setting-sub">Uses OpenDyslexic across the whole app. Saved for your account on this computer.</div></div>
+          <input type="checkbox" id="atmos-dyslexic" style="width:20px;height:20px;cursor:pointer">
         </div>
       </div>
 
@@ -19545,6 +19683,175 @@ function handleRefreshB2Cache() {
 
 <!-- B2 Missing Files Checker Module -->
 <script src="./b2-missing-files-checker.js"></script>
+
+<script id="atmos-shell">
+/* ===== ATMOSPHERE shell (2026-12-02) =====================================
+   Today = launcher -> group page -> section. Wraps navigate() rather than
+   rewriting it, so every existing navigate('x') call and onSectionEnter
+   still run exactly as before. To change a section's palette, edit
+   ATMOS_SECTION_THEME; to move a section between groups, edit ATMOS_GROUPS. */
+;(function () {
+  const ATMOS_GROUPS = {
+    communicate: { name: 'Communicate', icon: 'ti-messages', theme: 'sunset',
+      blurb: 'Email, Slack and the schedule in one place.',
+      items: ['inbox', 'slack', 'schedule'] },
+    collection: { name: 'The Collection', icon: 'ti-music', theme: 'ocean',
+      blurb: 'The catalog, intake, lots, the team, EBR, cue sheets and files.',
+      items: ['catalog', 'intake', 'finish', 'qa', 'lotmig', 'lots', 'composers', 'ebr', 'cuesheets', 'royalties', 'shows', 'files'] },
+    production: { name: 'Production', icon: 'ti-checklist', theme: 'berry',
+      blurb: 'Assignments and what is due.',
+      items: ['assignments'] },
+    business: { name: 'Business', icon: 'ti-briefcase', theme: 'orchid',
+      blurb: 'Clients, contacts, deals and the books.',
+      items: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
+  }
+  const ATMOS_SECTION_THEME = { today: 'quiet', settings: 'quiet', cuesheets: 'haus', royalties: 'haus' }
+  const ATMOS_DESC = {
+    inbox: 'Your Gmail inbox, inside the app.',
+    slack: 'Slack, inside the app.',
+    schedule: 'Calendar and Daylite events.',
+    catalog: 'Browse, search and edit every title in the catalog.',
+    intake: 'Bring new tracks in and name them.',
+    finish: 'Titles that came through intake but still need metadata.',
+    qa: 'Records flagged for a human to check.',
+    lotmig: 'Move older lots into the current system.',
+    lots: 'Build, review and ship lots.',
+    composers: 'Writers, teams and splits.',
+    ebr: 'EBR registration exports and acknowledgements.',
+    cuesheets: 'Imported cue sheets, by show and episode.',
+    royalties: 'Royalty statements and their lines.',
+    shows: 'Shows and episodes.',
+    files: 'Browse the file stores.',
+    assignments: 'Briefs and tasks with owners and due dates.',
+    clients: 'Clients, their projects and playlists.',
+    contacts: 'Daylite contacts.',
+    deals: 'The deals pipeline.',
+    finances: 'Money in and out.',
+    'reset-requests': 'Pending password reset requests.',
+  }
+  const groupOf = {}
+  Object.entries(ATMOS_GROUPS).forEach(([g, d]) => d.items.forEach(s => { groupOf[s] = g }))
+
+  const navEl = s => document.querySelector(`#sidebar .nav-item[data-section="${s}"]`)
+  const visible = s => { const el = navEl(s); return !!el && el.style.display !== 'none' }
+  const label = s => { const el = navEl(s); return el ? el.childNodes[1]?.textContent.trim() || s : (SECTION_TITLES[s] || s) }
+  const icon = s => navEl(s)?.querySelector('i')?.className || 'ti ti-point'
+  const badge = s => { const b = navEl(s)?.querySelector('.nav-badge'); return b && b.style.display !== 'none' && b.textContent.trim() ? b.textContent.trim() : '' }
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+  let currentGroup = null, groupPick = null
+
+  function setTheme(t) { document.documentElement.dataset.theme = t || 'ocean' }
+
+  function renderCrumbs(id) {
+    const c = document.getElementById('atmos-crumbs'); if (!c) return
+    const parts = []
+    if (id !== 'today') parts.push('<button type="button" data-go="today">← Today</button>')
+    const g = id === 'group' ? currentGroup : groupOf[id]
+    if (id === 'group') parts.push(`<span class="sep">/</span><span class="here">${esc(ATMOS_GROUPS[g].name)}</span>`)
+    else if (g) parts.push(`<span class="sep">/</span><button type="button" data-group="${g}">${esc(ATMOS_GROUPS[g].name)}</button><span class="sep">/</span><span class="here">${esc(label(id))}</span>`)
+    else parts.push(`${id !== 'today' ? '<span class="sep">/</span>' : ''}<span class="here">${esc(id === 'today' ? 'Today' : (SECTION_TITLES[id] || id))}</span>`)
+    c.innerHTML = parts.join('')
+  }
+
+  function renderGroup() {
+    const d = ATMOS_GROUPS[currentGroup]; if (!d) return
+    const items = d.items.filter(visible)
+    if (!items.includes(groupPick)) groupPick = items[0] || null
+    const side = document.getElementById('ag-side')
+    // Park the draft-lot picker before re-rendering so innerHTML never destroys it.
+    const park = document.getElementById('atmos-park') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'atmos-park', hidden: true })
+    const pk = document.getElementById('lot-portal-picker'); if (pk) park.appendChild(pk)
+    side.innerHTML = `<div class="ag-head">${esc(d.name)}</div>` + items.map(s => {
+      const b = badge(s)
+      return `<button type="button" class="ag-item${s === groupPick ? ' active' : ''}" data-pick="${s}"><i class="${icon(s)}" aria-hidden="true"></i>${esc(label(s))}${b ? `<span class="nav-badge">${esc(b)}</span>` : ''}</button>`
+    }).join('')
+    // Draft-lot picker used to live in the sidebar; it belongs to The Collection now.
+    const picker = document.getElementById('lot-portal-picker')
+    if (picker && currentGroup === 'collection') {
+      const box = document.createElement('div'); box.className = 'ag-extra'
+      box.innerHTML = '<label for="lot-portal-picker">Review a draft lot</label>'
+      box.appendChild(picker); side.appendChild(box)
+    }
+    const det = document.getElementById('ag-detail')
+    if (!groupPick) { det.innerHTML = '<div class="ag-empty">Nothing in this group is available to your account.</div>'; return }
+    const b = badge(groupPick)
+    det.innerHTML = `<h2><i class="${icon(groupPick)}" aria-hidden="true"></i>${esc(label(groupPick))}</h2>
+      <p>${esc(ATMOS_DESC[groupPick] || '')}${b ? ` <span class="pill amber">${esc(b)} waiting</span>` : ''}</p>
+      <button type="button" class="btn primary ag-open" data-go="${groupPick}">Open ${esc(label(groupPick))} →</button>`
+  }
+
+  function renderLauncher() {
+    const host = document.getElementById('atmos-launcher'); if (!host) return
+    const h = new Date().getHours()
+    const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+    const groups = Object.entries(ATMOS_GROUPS).map(([g, d]) => {
+      const n = d.items.filter(visible).length
+      if (!n) return ''
+      return `<button type="button" class="al-group" data-group="${g}" data-theme-preview="${d.theme}"><span class="al-count">${n}</span><i class="ti ${d.icon}" aria-hidden="true"></i><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small></button>`
+    }).join('')
+    const stat = (s, ic, l) => visible(s) ? `<button type="button" class="al-stat" data-go="${s}"><i class="ti ${ic}" aria-hidden="true"></i><span class="v">${esc(badge(s) || '—')}</span><span class="l">${esc(l)}</span></button>` : ''
+    host.innerHTML = `<div class="al-hello"><h2>${hello}</h2><span>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span></div>
+      <div class="al-groups">${groups}</div>
+      <div class="al-stats">${stat('qa', 'ti-alert-triangle', 'Needs Eyeballs')}${stat('finish', 'ti-clock-edit', 'Finish Queue')}${stat('intake', 'ti-inbox', 'In intake')}${stat('cuesheets', 'ti-music-check', 'Cue Sheets')}</div>`
+    // Group cards wear their own group's colours, not Today's.
+    host.querySelectorAll('.al-group').forEach(el => {
+      const th = el.dataset.themePreview
+      const prev = document.documentElement.dataset.theme
+      document.documentElement.dataset.theme = th
+      const cs = getComputedStyle(document.documentElement)
+      el.style.background = `linear-gradient(130deg,${cs.getPropertyValue('--grad-a')},${cs.getPropertyValue('--grad-b')} 60%,${cs.getPropertyValue('--grad-c')} 125%)`
+      document.documentElement.dataset.theme = prev
+    })
+  }
+
+  // ---- wrap navigate() ----
+  const _origNavigate = window.navigate
+  window.navigate = navigate = function (id) {
+    if (id !== 'group' && groupOf[id]) currentGroup = groupOf[id]
+    setTheme(id === 'group' ? ATMOS_GROUPS[currentGroup]?.theme : (ATMOS_SECTION_THEME[id] || ATMOS_GROUPS[groupOf[id]]?.theme || 'quiet'))
+    _origNavigate(id)
+    if (id === 'group') {
+      document.getElementById('topbar-title').textContent = ATMOS_GROUPS[currentGroup]?.name || ''
+      renderGroup()
+    }
+    if (id === 'today') renderLauncher()
+    renderCrumbs(id)
+  }
+  const _wrapped = window.navigate
+  // openGroup goes through the wrapper too (theme + crumbs)
+  function goGroup(g, pick) { currentGroup = g; groupPick = pick || null; _wrapped('group') }
+
+  // ---- one click handler for every launcher / group / crumb button ----
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-go],[data-group],[data-pick]'); if (!t) return
+    if (t.closest('#sidebar')) return
+    if (t.dataset.pick) { groupPick = t.dataset.pick; renderGroup(); return }
+    if (t.dataset.group) { goGroup(t.dataset.group); return }
+    if (t.dataset.go) _wrapped(t.dataset.go)
+  })
+
+  // ---- move DB status + account from the old sidebar into the title bar ----
+  const drag = document.getElementById('drag'), bottom = document.querySelector('#sidebar .sidebar-bottom')
+  if (drag && bottom) drag.appendChild(bottom)
+
+  // ---- keep launcher counts live as badges update ----
+  const mo = new MutationObserver(() => {
+    const cs = typeof currentSection !== 'undefined' ? currentSection : ''
+    if (cs === 'today') renderLauncher()
+    if (cs === 'group') renderGroup()
+  })
+  document.querySelectorAll('#sidebar .nav-badge, #sidebar .nav-item[data-admin-only]').forEach(b => mo.observe(b, { attributes: true, childList: true, characterData: true, subtree: true }))
+
+  // ---- Accessibility: dyslexia-friendly font (per user, on this machine) ----
+  const dysKey = () => 'atmos.dyslexic.' + ((typeof currentUser !== 'undefined' && currentUser?.username) || 'default')
+  function applyDys() { let on = false; try { on = localStorage.getItem(dysKey()) === '1' } catch (_) {} document.body.classList.toggle('dyslexic-font', on); const cb = document.getElementById('atmos-dyslexic'); if (cb) cb.checked = on }
+  document.getElementById('atmos-dyslexic')?.addEventListener('change', e => { try { localStorage.setItem(dysKey(), e.target.checked ? '1' : '0') } catch (_) {} applyDys() })
+  applyDys(); setInterval(applyDys, 5000) // picks up sign-in / user switch
+
+  setTheme('quiet'); renderLauncher(); renderCrumbs('today')
+})()
+</script>
 
 </body>
 </html>
