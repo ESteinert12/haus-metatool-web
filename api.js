@@ -8490,6 +8490,19 @@ async function importOneCueSheet(filePath, origName, hausPublisherNames, titlesI
         `SELECT id, show_id FROM episodes WHERE (program IS NOT DISTINCT FROM $1) AND episode_num = $2 LIMIT 1`,
         [program, episodeNum]
       )
+      // Added 2026-12-02: shows/episodes can now be created by hand (POST
+      // /api/shows/:id/episodes below), with program = the show's display name.
+      // A later cue sheet may spell the program differently, so if the exact
+      // (program, episode_num) lookup misses, fall back to (show_id,
+      // episode_num) before creating anything -- otherwise the hand-made
+      // episode and the imported one would be two disconnected rows.
+      if (!existingEpisode.rows.length && showId) {
+        const byShow = await client.query(
+          `SELECT id, show_id FROM episodes WHERE show_id = $1 AND episode_num = $2 LIMIT 1`,
+          [showId, episodeNum]
+        )
+        if (byShow.rows.length) existingEpisode.rows.push(byShow.rows[0])
+      }
       let episodeId
       if (existingEpisode.rows.length) {
         episodeId = existingEpisode.rows[0].id
@@ -8977,6 +8990,107 @@ app.post('/api/episodes/:id/resolve-show', async (req, res) => {
     const r = await _pgRetry(`UPDATE episodes SET show_id = $1 WHERE id = $2`, [showId, req.params.id], 'episodes resolve-show')
     if (!r.rowCount) return res.json({ ok: false, error: 'episode not found' })
     res.json({ ok: true, showId })
+  } catch (e) { res.json({ ok: false, error: e.message }) }
+})
+
+// ── Create shows and episodes by hand (added 2026-12-02) ───────────────────
+// Before this, shows/episodes only ever came into existence as a side effect
+// of a cue-sheet import. Both routes reuse the importer's own matching so a
+// hand-made row and a later import land on the SAME row:
+//   - shows go through resolveShowId()/show_aliases (a name or alias that
+//     already exists links to that show instead of creating a duplicate)
+//   - episodes are keyed on (show_id, episode_num), which the importer now
+//     also checks (see the fallback above) when its (program, episode_num)
+//     lookup misses.
+
+// POST /api/shows  { name, aliases?: [], code?, network?, producer? }
+app.post('/api/shows', async (req, res) => {
+  if (!pgPool) return res.json({ ok: false, error: 'DB not connected' })
+  try {
+    const name = String(req.body?.name || '').trim()
+    if (!name) return res.json({ ok: false, error: 'name is required' })
+    const existing = await lookupShowId(pgPool, name)
+    const showId = existing || await resolveShowId(pgPool, name)
+
+    // Extra names it goes by. An alias already owned by a DIFFERENT show is
+    // reported back, never moved -- moving it would silently re-route that
+    // show's cue sheets.
+    const aliasConflicts = []
+    for (const a of (Array.isArray(req.body?.aliases) ? req.body.aliases : [])) {
+      const owner = await lookupShowId(pgPool, a)
+      if (owner && owner !== showId) { aliasConflicts.push(String(a).trim()); continue }
+      if (!owner) await addShowAlias(pgPool, showId, a)
+    }
+
+    // Optional short code (e.g. "AP8") for cue-sheet formats with no program
+    // field -- same show_codes table the import prompt writes to.
+    let codeTaken = false
+    const code = String(req.body?.code || '').trim().toUpperCase()
+    if (code) {
+      const saved = await pgPool.query(
+        `INSERT INTO show_codes (code, show_name) VALUES ($1,$2) ON CONFLICT (code) DO NOTHING RETURNING code`,
+        [code, name]
+      )
+      codeTaken = !saved.rows.length
+    }
+
+    const network = req.body?.network != null ? String(req.body.network).trim() || null : undefined
+    const producer = req.body?.producer != null ? String(req.body.producer).trim() || null : undefined
+    if (network !== undefined || producer !== undefined) {
+      await pgPool.query(
+        `UPDATE shows SET network = COALESCE($1, network), producer = COALESCE($2, producer) WHERE id = $3`,
+        [network ?? null, producer ?? null, showId]
+      )
+    }
+    res.json({ ok: true, showId, existed: !!existing, aliasConflicts, codeTaken })
+  } catch (e) { res.json({ ok: false, error: e.message }) }
+})
+
+// PATCH /api/shows/:id  { name }  -- rename. The display name changes; the
+// old name stays as an alias so existing cue sheets keep matching, and the
+// new name is added as an alias too (unless another show already owns it).
+app.patch('/api/shows/:id', async (req, res) => {
+  if (!pgPool) return res.json({ ok: false, error: 'DB not connected' })
+  try {
+    const showId = parseInt(req.params.id, 10)
+    const name = String(req.body?.name || '').trim()
+    if (!showId || !name) return res.json({ ok: false, error: 'show id and name are required' })
+    const owner = await lookupShowId(pgPool, name)
+    if (owner && owner !== showId) return res.json({ ok: false, error: 'another show already uses that name', otherShowId: owner })
+    const r = await pgPool.query(`UPDATE shows SET name = $1 WHERE id = $2`, [name, showId])
+    if (!r.rowCount) return res.json({ ok: false, error: 'show not found' })
+    if (!owner) await addShowAlias(pgPool, showId, name)
+    res.json({ ok: true })
+  } catch (e) { res.json({ ok: false, error: e.message }) }
+})
+
+// POST /api/shows/:id/episodes  { episode_num, episode_title?, air_date? }
+app.post('/api/shows/:id/episodes', async (req, res) => {
+  if (!pgPool) return res.json({ ok: false, error: 'DB not connected' })
+  try {
+    const showId = parseInt(req.params.id, 10)
+    const episodeNum = String(req.body?.episode_num || '').trim()
+    if (!showId || !episodeNum) return res.json({ ok: false, error: 'show id and episode_num are required' })
+    const show = await pgPool.query(`SELECT name FROM shows WHERE id = $1`, [showId])
+    if (!show.rows.length) return res.json({ ok: false, error: 'show not found' })
+
+    const found = await pgPool.query(`SELECT id FROM episodes WHERE show_id = $1 AND episode_num = $2 LIMIT 1`, [showId, episodeNum])
+    if (found.rows.length) return res.json({ ok: true, episodeId: found.rows[0].id, existed: true })
+
+    const title = String(req.body?.episode_title || '').trim() || null
+    const airDate = String(req.body?.air_date || '').trim() || null
+    // UNIQUE(program, episode_num): if a row with this exact program text
+    // already exists (e.g. imported before show_id existed), link it up
+    // rather than failing.
+    const ins = await pgPool.query(
+      `INSERT INTO episodes (program, episode_title, episode_num, air_date, show_id) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (program, episode_num) DO NOTHING RETURNING id`,
+      [show.rows[0].name, title, episodeNum, airDate, showId]
+    )
+    if (ins.rows.length) return res.json({ ok: true, episodeId: ins.rows[0].id, existed: false })
+    const prior = await pgPool.query(`SELECT id FROM episodes WHERE program = $1 AND episode_num = $2`, [show.rows[0].name, episodeNum])
+    await pgPool.query(`UPDATE episodes SET show_id = $1 WHERE id = $2 AND show_id IS NULL`, [showId, prior.rows[0].id])
+    res.json({ ok: true, episodeId: prior.rows[0].id, existed: true })
   } catch (e) { res.json({ ok: false, error: e.message }) }
 })
 
