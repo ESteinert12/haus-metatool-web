@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HAUS client portal — Music library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#fff}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #f6f2ea; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #222a5c; display: flex; align-items: center; padding: 0 16px 0 24px; gap: 8px; color: #fff; font-size: 12px">
+<span style="font-weight: 700">HAUS Music</span>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 600">Music library</span>
+<span style="margin-left: auto; display: flex; gap: 16px"><span>Pitches</span><span>Briefs</span><span>Playlists</span><span>Licenses</span><span>Messages</span></span>
+<span style="margin-left: 12px">[Client name]</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 24px; background: linear-gradient(120deg,#3b3fa0 0%,#1596a9 60%,#e8714f 120%)">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px; color: #fff">Music library</h1>
+<label for="search" style="flex: 1 1 420px; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 0 6px 0 14px; min-height: 46px; box-shadow: 0 6px 18px rgba(10,40,30,.18)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#56625b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input id="search" type="text" placeholder="Search by title, composer, mood…" style="flex: 1; border: 0; outline: none; font-family: inherit; font-size: 15px; min-width: 0">
+<span style="display: flex; background: #efe9de; border-radius: 8px; padding: 3px">
+<button type="button" onClick="{{ modeText }}" style="{{ textBtn }}">Text</button>
+<button type="button" onClick="{{ modeRmo }}" style="{{ rmoBtn }}">Reminds me of…</button>
+</span>
+</label>
+
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 24px; border-bottom: 1px solid rgba(20,40,30,.12); background: #fffdf8">
+<span style="position: relative; display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ filt }}" as="f" hint-placeholder-count="4">
+<button type="button" onClick="{{ f.toggle }}" onKeyDown="{{ escMenu }}" aria-expanded="{{ f.open }}" style="{{ f.style }}">{{ f.name }} ▾</button>
+</sc-for>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" onKeyDown="{{ escMenu }}" style="position: absolute; left: 0; top: 44px; z-index: 25; width: 240px; background: #fffdf8; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 6px">
+<div style="padding: 6px 12px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">{{ menuTitle }}</div>
+<sc-for list="{{ opts }}" as="o" hint-placeholder-count="3">
+<button type="button" role="menuitem" onClick="{{ o.pick }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: #14231d">{{ o.v }}</button>
+</sc-for>
+</div>
+</sc-if>
+</span>
+<span style="width: 1px; height: 24px; background: rgba(20,40,30,.15); margin: 0 4px"></span>
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{ c.remove }}" aria-label="{{ c.label }}" style="font-size: 13px; font-weight: 700; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 0; background: #e3e4f5; color: #2c2f7a; cursor: pointer">{{ c.text }}</button>
+</sc-for>
+<sc-if value="{{ hasChips }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ clearAll }}" style="font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 8px; border: 0; background: none; color: #3b3fa0; text-decoration: underline; cursor: pointer">Clear all</button>
+</sc-if>
+<span style="margin-left: auto; display: flex; gap: 14px; align-items: center; font-size: 13px; color: #56625b">
+<label style="display: flex; gap: 6px; align-items: center"><input type="checkbox"> Show alternate mixes</label>
+<b style="color: #14231d">[#] tracks</b>
+</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<main style="flex: 999 1 560px; min-width: 0; padding: 16px 24px">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(10,40,30,.08)">
+<div style="display: grid; grid-template-columns: 44px minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1.4fr) 70px; gap: 12px; padding: 10px 16px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,40,30,.12)">
+<span></span><span>Title</span><span>Composer</span><span>Genre · Mood</span><span>Key</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<div onClick="{{ r.pick }}" style="{{ r.style }}">
+<button type="button" onClick="{{ r.play }}" aria-label="{{ r.label }}" style="width: 32px; height: 32px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#3b3fa0,#1596a9); color: #fff; font-size: 11px; cursor: pointer">{{ r.icon }}</button>
+<span style="min-width: 0"><button type="button" onClick="{{ r.pick }}" style="all: unset; cursor: pointer; display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Track title]</button><span style="display: block; font-size: 12px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Short description]</span></span>
+<span style="font-size: 13px">[Composer]</span>
+<span style="font-size: 13px; color: #56625b">[Genre] · [Mood]</span>
+<span style="font-size: 12px; font-weight: 700; color: #2c2f7a">[Key]</span>
+</div>
+</sc-for>
+</div>
+</main>
+<aside style="flex: 1 1 340px; max-width: 400px; padding: 16px 24px 16px 0">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px; box-shadow: 0 6px 18px rgba(10,40,30,.10); display: flex; flex-direction: column; gap: 14px">
+<div>
+<div style="font-size: 11px; font-weight: 700; color: #0a6b65; letter-spacing: .06em">[Track ID]</div>
+<h2 style="margin: 2px 0 2px; font-family: 'Playfair Display',serif; font-size: 24px; color: #0f201a">[Track title]</h2>
+<div style="font-size: 13px; color: #56625b">[Composer] · [Album]</div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; background: #efe9de; border-radius: 10px; padding: 10px">
+<button type="button" onClick="{{ mainPlay }}" aria-label="{{ mainLabel }}" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#3b3fa0,#e8714f); color: #fff; cursor: pointer">{{ mainIcon }}</button>
+<div style="flex: 1; height: 28px; border-radius: 6px; background: repeating-linear-gradient(90deg,#9aa6c9 0 3px,transparent 3px 6px)"></div>
+<span style="font-size: 12px; color: #56625b">{{ mainTime }}</span>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.55; color: #33403a">[Description]</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; font-size: 13px">
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Genre</span>[Genre]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Mood</span>[Mood]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Key</span>[Key]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">KSL</span>[KSL]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Length</span>[Length]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Versions</span>[Full · 60 · 30 · Stems]</span>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ addPl }}" type="button" style="flex: 1; font-family: inherit; font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 10px; border: 0; color: #fff; background: linear-gradient(135deg,#3b3fa0,#e8714f)">Add to playlist</button>
+<button onClick="{{ download }}" type="button" style="flex: 1; font-family: inherit; font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff">Download</button>
+</div>
+<div style="display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap">
+<button onClick="{{ license }}" type="button" style="border: 0; background: none; padding: 4px 0; cursor: pointer; color: #3b3fa0; font-weight: 600">Request a license</button>
+<button onClick="{{ similar }}" type="button" style="border: 0; background: none; padding: 4px 0; cursor: pointer; color: #3b3fa0; font-weight: 600">Find similar</button>
+<button onClick="{{ share }}" type="button" style="border: 0; background: none; padding: 4px 0; cursor: pointer; color: #3b3fa0; font-weight: 600">Share</button>
+</div>
+</div>
+</aside>
+</div>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 360px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { sel: 1, rmo: false, playing: null, open: null, chips: [['Genre', '[Drama]'], ['Mood', '[Tense]']], toast: '' }; }
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
+renderVals() {
+const S = this.state;
+const base = 'display: grid; grid-template-columns: 44px minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1.4fr) 70px; gap: 12px; align-items: center; padding: 10px 16px; min-height: 56px; cursor: pointer; border-bottom: 1px solid rgba(20,40,30,.08); border-left: 3px solid ';
+const rows = Array.from({ length: 9 }, (_, i) => ({ pick: () => this.setState({ sel: i }),
+play: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ playing: S.playing === i ? null : i, sel: i }); },
+icon: S.playing === i ? '❚❚' : '▶', label: S.playing === i ? 'Pause' : 'Play',
+style: base + (i === S.sel ? '#3b3fa0; background: #eceefa' : 'transparent') }));
+const on = 'font-family: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; background: #fff; color: #14231d; box-shadow: 0 1px 2px rgba(0,0,0,.12)';
+const off = 'font-family: inherit; font-size: 12px; font-weight: 600; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; background: none; color: #56625b';
+const filt = ['Genre', 'Mood', 'Key', 'More filters'].map(name => ({ name, open: S.open === name, toggle: () => this.setState({ open: S.open === name ? null : name }),
+style: 'font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; border: 1px solid ' + (S.open === name ? '#3b3fa0; background: #3b3fa0; color: #fff' : 'rgba(20,40,30,.2); background: #fff; color: #14231d') }));
+const options = { Genre: ['[Drama]', '[Comedy]', '[Electronic]'], Mood: ['[Tense]', '[Uplifting]', '[Dark]'], Key: ['[C major]', '[A minor]'], 'More filters': ['[Vocals: none]', '[Length: under 2 min]'] };
+const opts = (options[S.open] || []).map(v => ({ v, pick: () => this.setState({ open: null, chips: S.chips.filter(c => c[0] !== S.open).concat([[S.open, v]]) }) }));
+const chips = S.chips.map(([k, v]) => ({ text: `${k}: ${v} ✕`, label: `Remove ${k} filter`, remove: () => this.setState({ chips: S.chips.filter(c => c[0] !== k) }) }));
+return { rows, textBtn: S.rmo ? off : on, rmoBtn: S.rmo ? on : off,
+modeText: () => this.setState({ rmo: false }), modeRmo: () => this.setState({ rmo: true }),
+filt, opts, menuOpen: !!S.open, menuTitle: S.open || '', escMenu: e => { if (e.key === 'Escape') this.setState({ open: null }); },
+chips, hasChips: chips.length > 0, clearAll: () => this.setState({ chips: [] }),
+mainPlay: () => this.setState({ playing: S.playing === S.sel ? null : S.sel }), mainIcon: S.playing === S.sel ? '❚❚' : '▶', mainLabel: S.playing === S.sel ? 'Pause' : 'Play', mainTime: S.playing === S.sel ? '[0:12]' : '[0:00]',
+addPl: () => this.say('Added to your playlist'), download: () => this.say('Download started — [Full mix WAV]'),
+license: () => this.say('License request sent to HAUS'), similar: () => this.say('Showing tracks similar to this one', { chips: [['Similar to', '[Track title]']] }),
+share: () => this.say('Link copied'),
+hasToast: !!S.toast, toast: S.toast };
+}
+}
+</script>
+</body>
+</html>

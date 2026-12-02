@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATMOSPHERE — Lots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#fff}a:hover{color:#fff}
+input,select,textarea,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #f3f3f8; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #1a2550; display: flex; align-items: center; padding: 0 16px 0 76px; gap: 8px; color: #fff; font-size: 12px">
+<a href="Home8.dc.html" style="text-decoration: none; font-weight: 600">← Today</a>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">Lots</span>
+<span style="margin-left: auto; color: rgba(255,255,255,0.75)">● DB Online</span>
+<span>Kyle</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; background: linear-gradient(120deg,#1d4f8f 0%,#3b3fa0 60%,#8e6bd1 120%); color: #fff">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px">Lots</h1>
+<label for="lot-q" style="flex: 1 1 300px; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 0 12px; min-height: 42px">
+<span style="font-size: 12px; font-weight: 700; color: #56625b">Find</span>
+<input id="lot-q" type="text" placeholder="Lot name, client, project…" style="flex: 1; border: 0; outline: none; font-size: 14px; min-width: 0">
+</label>
+<select aria-label="Client" style="min-height: 42px; border-radius: 10px; border: 0; padding: 0 10px; font-size: 14px"><option>All clients</option><option>[Client]</option></select>
+<button type="button" onClick="{{ openNew }}" style="font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 18px; border-radius: 10px; border: 0; background: #fff; color: #1a2550; cursor: pointer">+ New lot</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 24px; background: #fff; border-bottom: 1px solid rgba(20,30,60,.12)">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+<button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="{{ t.style }}">{{ t.label }}</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<nav aria-label="Lots" style="flex: 1 1 300px; max-width: 340px; background: #fff; border-right: 1px solid rgba(20,30,60,.12); display: flex; flex-direction: column">
+<sc-if value="{{ listEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px; font-size: 13px; color: #56625b; text-align: center">No lots here.</div></sc-if>
+<sc-for list="{{ lots }}" as="l" hint-placeholder-count="6">
+<button type="button" onClick="{{ l.pick }}" style="{{ l.style }}">
+<span style="display: flex; align-items: center; gap: 8px"><b style="font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.name }}</b><span style="{{ l.chip }}">{{ l.stage }}</span></span>
+<span style="display: block; font-size: 12px; color: #56625b; margin-top: 2px">{{ l.who }}</span>
+<span style="display: block; height: 6px; border-radius: 999px; background: #e6e8f2; margin-top: 8px; overflow: hidden"><span style="{{ l.bar }}"></span></span>
+<span style="display: flex; gap: 8px; font-size: 11px; margin-top: 4px; color: #56625b"><span>{{ l.fill }}</span><span style="margin-left: auto; color: #9c3e22; font-weight: 700">{{ l.warn }}</span></span>
+</button>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 22px 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<div style="flex: 1 1 320px; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; color: #3b3fa0">{{ cur.who }}</div>
+<sc-if value="{{ notRenaming }}" hint-placeholder-val="{{ true }}"><h2 style="margin: 2px 0 0; font-family: 'Playfair Display',serif; font-size: 30px">{{ cur.name }}</h2></sc-if>
+<sc-if value="{{ renaming }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap"><label for="rn" style="position: absolute; left: -9999px">Lot name</label><input id="rn" type="text" value="{{ draftName }}" onInput="{{ setDraft }}" autoFocus="{{ true }}" onKeyDown="{{ renameKey }}" style="font-size: 20px; font-weight: 700; min-height: 42px; padding: 0 10px; border-radius: 8px; border: 2px solid #3b3fa0; min-width: 260px"><button type="button" onClick="{{ saveName }}" style="font-weight: 700; font-size: 13px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">Save</button><button type="button" onClick="{{ cancelName }}" style="font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">Cancel</button></div></sc-if>
+</div>
+<span style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ advance }}" style="{{ nextStyle }}">{{ nextLabel }}</button>
+<button type="button" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" style="font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">More ▾</button>
+</span>
+</div>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" onKeyDown="{{ escMenu }}" style="align-self: flex-end; margin-top: -8px; width: 240px; background: #fff; border: 1px solid rgba(20,30,60,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(20,30,60,.2); padding: 6px">
+<button type="button" role="menuitem" onClick="{{ rename }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer">Rename lot</button>
+<button type="button" role="menuitem" onClick="{{ openFolder }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer">Open shipping folder</button>
+<button type="button" role="menuitem" onClick="{{ stepBack }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer">Move back a step</button>
+<button type="button" role="menuitem" onClick="{{ deactivate }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: #9c3e22">Mark inactive</button>
+</div>
+</sc-if>
+
+<ol aria-label="Lot progress" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+<li style="{{ s.style }}"><b style="display: block; font-size: 13px">{{ s.mark }} {{ s.label }}</b><span style="font-size: 12px; opacity: .85">{{ s.sub }}</span></li>
+</sc-for>
+</ol>
+
+<sc-if value="{{ noProject }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fbe2d7; border: 1px solid #c6512f; border-radius: 10px; padding: 10px 14px; font-size: 13px">
+<b style="color: #9c3e22">No project — this lot won't show on the client's page.</b>
+<select aria-label="Project" style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2)"><option>[Choose project]</option><option>+ New project…</option></select>
+<button type="button" onClick="{{ setProject }}" style="font-weight: 700; font-size: 13px; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: #9c3e22; color: #fff; cursor: pointer">Assign</button>
+</div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px">{{ cur.fill }}</b><span style="font-size: 12px; color: #56625b">Tracks / limit · </span><button type="button" onClick="{{ bumpLimit }}" aria-label="Raise the track limit by one" style="border: 0; background: none; padding: 0; color: #3b3fa0; font-weight: 700; font-size: 12px; cursor: pointer">+1</button> <button type="button" onClick="{{ dropLimit }}" aria-label="Lower the track limit by one" style="border: 0; background: none; padding: 0; color: #3b3fa0; font-weight: 700; font-size: 12px; cursor: pointer">−1</button></div>
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px; color: #9c3e22">{{ cur.issues }}</b><span style="font-size: 12px; color: #56625b">Tracks needing fixes</span></div>
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px">[Date]</b><span style="font-size: 12px; color: #56625b">Date sent</span></div>
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px">[Type]</b><span style="font-size: 12px; color: #56625b">Lot type</span></div>
+</div>
+
+<div role="tablist" aria-label="Lot sections" style="display: flex; gap: 4px; border-bottom: 1px solid rgba(20,30,60,.14)">
+<sc-for list="{{ panes }}" as="p" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{ p.on }}" onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ paneTracks }}" hint-placeholder-val="{{ true }}">
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 36px 110px minmax(0, 2fr) minmax(0, 1.2fr) 150px 70px; gap: 10px; padding: 9px 14px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,30,60,.12)"><span>#</span><span>SKU</span><span>Title</span><span>Composer</span><span>Health</span><span></span></div>
+<sc-for list="{{ tracks }}" as="t" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 36px 110px minmax(0, 2fr) minmax(0, 1.2fr) 150px 70px; gap: 10px; align-items: center; padding: 9px 14px; font-size: 13px; border-bottom: 1px solid rgba(20,30,60,.08)">
+<span style="color: #56625b; font-weight: 700">{{ t.n }}</span>
+<span style="font-size: 12px; font-weight: 700; color: #0a6b65">[SKU]</span>
+<a href="Track.dc.html" style="color: #14231d; font-weight: 700">[Track title]</a>
+<span>[Composer]</span>
+<span style="{{ t.chip }}">{{ t.health }}</span>
+<button type="button" onClick="{{ t.remove }}" aria-label="Remove from lot" style="border: 0; background: none; color: #9c3e22; font-weight: 700; cursor: pointer; padding: 6px">Remove</button>
+</div>
+</sc-for>
+<div style="padding: 10px 14px; display: flex; gap: 12px; align-items: center; font-size: 13px">
+<a href="Collection.dc.html" style="color: #3b3fa0; font-weight: 700">+ Add tracks from The Collection</a>
+<a href="Intake.dc.html" style="color: #3b3fa0; font-weight: 700">+ Intake new tracks into this lot</a>
+<sc-if value="{{ canFile }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ fileTrack }}" style="margin-left: auto; font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">Demo: intake files one track</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ paneReview }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; color: #56625b">Everything that has to be true before this lot ships. Fix items here or open the track.</div>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="5">
+<label style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(20,30,60,.08); font-size: 14px; cursor: pointer">
+<input type="checkbox" checked="{{ c.ok }}" onChange="{{ c.toggle }}" style="width: 20px; height: 20px">
+<span style="flex: 1">{{ c.label }}</span>
+<span style="{{ c.chip }}">{{ c.state }}</span>
+</label>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ paneEbr }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ notExported }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border: 1px dashed rgba(20,30,60,.3); border-radius: 12px; padding: 18px; font-size: 14px; color: #56625b">The EBR sheet exports by itself when this lot reaches its track limit ({{ cur.fill }} so far). Close it early with the button at the top if you need to.</div>
+</sc-if>
+<sc-if value="{{ exported }}" hint-placeholder-val="{{ true }}">
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div style="flex: 1 1 260px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">EBR export</h3><b style="display: block; font-size: 15px; margin-top: 4px">EBR Exports/[file].xlsx</b><span style="font-size: 12px; color: #56625b">{{ ebr.exported }} works exported · [date] · sequence [#]</span></div>
+<sc-if value="{{ ebr.hasSesac }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #56625b; flex-basis: 100%">Plus [#] pure-SESAC works in a separate file: EBR Exports/[sesac file].xlsx</span></sc-if>
+<button type="button" onClick="{{ rerun }}" style="font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">Run EBR again</button>
+<button type="button" onClick="{{ openExports }}" style="font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">Show in Finder</button>
+</div>
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; overflow: hidden">
+<div style="padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(20,30,60,.1)"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Skipped — needs a person</h3><span style="margin-left: auto; font-size: 12px; font-weight: 700; color: #9c3e22">{{ ebr.skippedCount }}</span></div>
+<sc-if value="{{ ebr.noSkips }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 16px; font-size: 13px; color: #0a6b65; font-weight: 700">✓ Nothing skipped</div></sc-if>
+<sc-for list="{{ ebr.skipped }}" as="k" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid rgba(20,30,60,.08); font-size: 13px">
+<span style="font-weight: 700; color: #0a6b65">[SKU]</span>
+<span><b>{{ k.reason }}</b><span style="display: block; font-size: 12px; color: #56625b">{{ k.fix }}</span></span>
+<span style="display: flex; gap: 8px"><a href="Track.dc.html" style="color: #3b3fa0; font-weight: 700; font-size: 13px; align-self: center">Open track</a><button type="button" onClick="{{ k.mark }}" style="font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">Mark for re-registration</button></span>
+</div>
+</sc-for>
+</div>
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">PRO acknowledgments</h3><button type="button" onClick="{{ importAcks }}" style="margin-left: auto; font-weight: 700; font-size: 13px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">Import acknowledgments</button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ ebr.pros }}" as="p" hint-placeholder-count="3">
+<div style="background: #f3f3f8; border-radius: 10px; padding: 12px"><b style="font-size: 14px">{{ p.name }}</b><span style="display: block; height: 6px; border-radius: 999px; background: #dfe2ee; margin: 8px 0 6px; overflow: hidden"><span style="{{ p.bar }}"></span></span><span style="font-size: 12px; color: #56625b">{{ p.text }}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ paneNotes }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border: 1px solid rgba(20,30,60,.12); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<label for="lot-notes" style="font-size: 12px; font-weight: 700; color: #56625b">Notes for the team</label>
+<textarea id="lot-notes" rows="4" placeholder="[Notes]" style="padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); font-size: 14px"></textarea>
+<label for="lot-comments" style="font-size: 12px; font-weight: 700; color: #56625b">Comments for the client</label>
+<textarea id="lot-comments" rows="3" placeholder="[Comments]" style="padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2); font-size: 14px"></textarea>
+<button type="button" onClick="{{ saveNotes }}" style="align-self: flex-start; font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">Save notes</button>
+</div>
+</sc-if>
+</main>
+</div>
+
+<sc-if value="{{ newOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="New lot" onKeyDown="{{ escNew }}" style="position: absolute; inset: 38px 0 0 0; z-index: 30; background: rgba(20,30,60,.35); display: flex; align-items: flex-start; justify-content: center; padding-top: 80px">
+<div style="width: 460px; max-width: 92%; background: #fff; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.3); padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px">New lot</h2>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Client<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2)"><option>[Client]</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Project · required so the lot shows on the client's page<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2)"><option>[Client's latest project]</option><option>+ New project…</option></select></label>
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Lot name<input type="text" value="[YYMMDD_Client_Lot]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2)"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Track limit<input type="text" value="[#]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,30,60,.2)"></label>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<button type="button" onClick="{{ closeNew }}" autoFocus="{{ true }}" style="font-weight: 600; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(20,30,60,.2); background: #fff; cursor: pointer">Cancel</button>
+<button type="button" onClick="{{ createLot }}" style="font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 18px; border-radius: 10px; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">Create lot</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 360px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = {
+lots: [
+{ name: '[Lot A]', stage: 0, n: 6, limit: 12, project: true, issues: 2 },
+{ name: '[Lot B]', stage: 1, n: 12, limit: 12, project: true, issues: 1 },
+{ name: '[Lot C]', stage: 0, n: 3, limit: 10, project: false, issues: 0 },
+{ name: '[Lot D]', stage: 2, n: 10, limit: 10, project: true, issues: 0 },
+{ name: '[Lot E]', stage: 3, n: 8, limit: 8, project: true, issues: 0 },
+{ name: '[Lot F]', stage: 2, n: 9, limit: 10, project: true, issues: 0 }
+],
+sel: 0, tab: 'open', pane: 'tracks', menuOpen: false, newOpen: false, checks: {}, toast: '', renaming: false, draftName: '', acks: {}, skipMarked: {}
+};
+}
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
+renderVals() {
+const S = this.state;
+const STAGES = ['Building', 'In review', 'Closed · EBR exported', 'Acknowledged'];
+const SUB = ['Closes itself at the track limit', 'Optional check before closing early', 'EBR sheet exported automatically', 'PRO acknowledgments imported'];
+const NEXT = ['Send to review →', 'Close lot & export EBR →', 'Run EBR again', 'Done'];
+const colors = [['#e3eef7', '#1c4767'], ['#f8edd2', '#6e5714'], ['#e3e4f5', '#2c2f7a'], ['#d8f1ee', '#0a6b65'], ['#eee', '#56625b']];
+const inTab = l => S.tab === 'open' ? (l.stage < 2 && !l.inactive) : S.tab === 'inactive' ? !!l.inactive : (!l.inactive && l.stage === { review: 1, shipped: 2, registered: 3 }[S.tab]);
+const setLot = (i, patch) => this.setState({ lots: S.lots.map((l, k) => k === i ? Object.assign({}, l, patch) : l) });
+const count = key => S.lots.filter(l => key === 'open' ? (l.stage < 2 && !l.inactive) : key === 'inactive' ? !!l.inactive : (!l.inactive && l.stage === { review: 1, shipped: 2, registered: 3 }[key])).length;
+const tabs = [['open', 'In progress'], ['review', 'In review'], ['shipped', 'Closed'], ['registered', 'Acknowledged'], ['inactive', 'Inactive']].map(([k, label]) => ({
+label: `${label} ${count(k)}`, on: S.tab === k, pick: () => { const first = S.lots.findIndex(l => (k === 'open' ? (l.stage < 2 && !l.inactive) : k === 'inactive' ? !!l.inactive : (!l.inactive && l.stage === { review: 1, shipped: 2, registered: 3 }[k]))); this.setState({ tab: k, sel: first < 0 ? S.sel : first, menuOpen: false }); },
+style: 'font-size: 13px; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; ' + (S.tab === k ? 'font-weight: 700; border: 0; background: #1a2550; color: #fff' : 'font-weight: 600; border: 1px solid rgba(20,30,60,.2); background: #fff; color: #14231d') }));
+const lots = S.lots.map((l, i) => ({ l, i })).filter(x => inTab(x.l)).map(({ l, i }) => {
+const pct = Math.min(100, Math.round(l.n / l.limit * 100));
+const st = l.inactive ? 4 : l.stage;
+return { name: l.name, who: '[Client] · ' + (l.project ? '[Project]' : 'no project'), stage: l.inactive ? 'Inactive' : STAGES[l.stage],
+chip: `font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: ${colors[st][0]}; color: ${colors[st][1]}`,
+bar: `display: block; height: 100%; width: ${pct}%; background: ${pct >= 100 ? '#0f8f88' : '#3b3fa0'}`,
+fill: `${l.n} of ${l.limit} tracks`, warn: !l.project ? 'No project' : l.issues ? `${l.issues} to fix` : '',
+pick: () => this.setState({ sel: i, menuOpen: false }),
+style: 'border: 0; border-left: 4px solid ' + (i === S.sel ? '#3b3fa0; background: #eef0fb' : 'transparent; background: #fff') + '; border-bottom: 1px solid rgba(20,30,60,.08); text-align: left; padding: 12px 16px; cursor: pointer; display: block; width: 100%' };
+});
+const L = S.lots[S.sel];
+const ck = S.checks[S.sel] || {};
+const checkDefs = [['meta', 'Every track has genre, mood, KSL and a description', L.issues === 0], ['audio', 'Every track has audio in B2', L.issues < 2], ['splits', 'Writer splits add up to 100%', true], ['project', 'Lot is assigned to a project', L.project], ['names', 'Files are renamed to HAUS format', true]];
+const checks = checkDefs.map(([k, label, auto]) => { const ok = ck[k] ?? auto; return { label, ok, state: ok ? 'OK' : 'Needs work',
+chip: `font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: ${ok ? '#d8f1ee' : '#fbe2d7'}; color: ${ok ? '#0a6b65' : '#9c3e22'}`,
+toggle: () => this.setState({ checks: Object.assign({}, S.checks, { [S.sel]: Object.assign({}, ck, { [k]: !ok }) }) }) }; });
+const allOk = checks.every(c => c.ok);
+const blocked = L.stage === 1 && !allOk;
+const steps = STAGES.map((label, i) => ({ label, sub: SUB[i], mark: i < L.stage ? '✓' : i === L.stage ? '●' : '○',
+style: 'border-radius: 10px; padding: 10px 12px; ' + (i < L.stage ? 'background: #d8f1ee; color: #0a6b65' : i === L.stage ? 'background: #1a2550; color: #fff' : 'background: #fff; color: #56625b; border: 1px dashed rgba(20,30,60,.25)') }));
+const healthy = ['OK', 'OK', 'No KSL', 'OK', 'No audio', 'OK', 'OK', 'OK', 'OK', 'OK', 'OK', 'OK'];
+const tracks = Array.from({ length: L.n }, (_, k) => { const h = k < L.issues * 2 && healthy[k] !== 'OK' ? healthy[k] : 'OK'; return { n: k + 1, health: h,
+chip: `justify-self: start; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: ${h === 'OK' ? '#d8f1ee' : '#fbe2d7'}; color: ${h === 'OK' ? '#0a6b65' : '#9c3e22'}`,
+remove: () => { setLot(S.sel, { n: Math.max(0, L.n - 1) }); this.say('Removed from lot'); } }; });
+const panes = [['tracks', `Tracks (${L.n})`], ['review', 'Ready to ship?'], ['ebr', 'EBR & PROs'], ['notes', 'Notes']].map(([k, label]) => ({ label, on: S.pane === k, pick: () => this.setState({ pane: k }),
+style: 'border: 0; background: none; cursor: pointer; padding: 10px 14px; font-size: 14px; margin-bottom: -1px; ' + (S.pane === k ? 'font-weight: 700; color: #1a2550; border-bottom: 3px solid #3b3fa0' : 'font-weight: 600; color: #56625b; border-bottom: 3px solid transparent') }));
+return {
+tabs, lots, listEmpty: lots.length === 0,
+cur: { name: L.name, who: '[Client] · ' + (L.project ? '[Project]' : 'no project') + (L.inactive ? ' · inactive' : ''), fill: `${L.n} / ${L.limit}`, issues: L.issues },
+steps, noProject: !L.project, setProject: () => { setLot(S.sel, { project: true }); this.say('Project assigned — the lot now shows on the client page'); },
+nextLabel: blocked ? 'Fix checklist first' : NEXT[L.stage],
+nextStyle: 'font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; color: #fff; cursor: ' + (L.stage === 3 || blocked ? 'not-allowed; background: #9aa0b8' : L.stage === 2 ? 'pointer; background: #56627a' : 'pointer; background: linear-gradient(135deg,#1d4f8f,#8e6bd1)'),
+advance: () => {
+if (L.stage === 3) return this.say('This lot is fully registered');
+if (blocked) return this.say('Finish the “Ready to ship?” checklist first', { pane: 'review' });
+if (L.stage === 2) return this.say('EBR re-run — already-exported titles skipped');
+const msgs = ['Sent to review', 'Lot closed — EBR sheet exported to EBR Exports/[file]'];
+setLot(S.sel, { stage: L.stage + 1 }); this.say(msgs[L.stage], L.stage === 0 ? { pane: 'review' } : {});
+},
+menuOpen: S.menuOpen, toggleMenu: () => this.setState({ menuOpen: !S.menuOpen }), escMenu: e => { if (e.key === 'Escape') this.setState({ menuOpen: false }); },
+rename: () => this.setState({ menuOpen: false, renaming: true, draftName: L.name }), openFolder: () => this.say('Opens the shipping folder in Finder', { menuOpen: false }),
+stepBack: () => { setLot(S.sel, { stage: Math.max(0, L.stage - 1) }); this.say('Moved back a step', { menuOpen: false }); },
+deactivate: () => { setLot(S.sel, { inactive: true }); this.say('Marked inactive', { menuOpen: false }); },
+panes, paneEbr: S.pane === 'ebr', paneTracks: S.pane === 'tracks',
+renaming: S.renaming, notRenaming: !S.renaming, draftName: S.draftName, setDraft: e => this.setState({ draftName: e.target.value }),
+saveName: () => { setLot(S.sel, { name: S.draftName.trim() || L.name }); this.say('Lot renamed', { renaming: false }); },
+cancelName: () => this.setState({ renaming: false }),
+renameKey: e => { if (e.key === 'Escape') this.setState({ renaming: false }); if (e.key === 'Enter') { setLot(S.sel, { name: S.draftName.trim() || L.name }); this.say('Lot renamed', { renaming: false }); } },
+bumpLimit: () => setLot(S.sel, { limit: L.limit + 1 }), dropLimit: () => setLot(S.sel, { limit: Math.max(L.n, L.limit - 1, 1) }),
+canFile: L.stage < 2 && !L.inactive,
+fileTrack: () => {
+  const n = L.n + 1;
+  if (n >= L.limit) { setLot(S.sel, { n, stage: 2 }); this.say(`Lot hit its ${L.limit}-track limit and closed — EBR sheet exported. A new lot will start with the next track.`, { pane: 'ebr' }); }
+  else { setLot(S.sel, { n }); this.say(`Track filed into ${L.name} (${n} of ${L.limit})`); }
+},
+exported: L.stage >= 2, notExported: L.stage < 2,
+ebr: (() => {
+  const sk = [['JUP title', 'JUP titles are left out of EBR on purpose.'], ['SESAC writer', 'Goes in the separate pure-SESAC file, or needs splits checked.'], ['No writer / split data', 'Add writers and splits on the track page, then run EBR again.']].slice(0, L.issues ? 2 : 1);
+  const marked = S.skipMarked[S.sel] || {};
+  const skipped = sk.filter((_, k) => !marked[k]).map(([reason, fix], k) => ({ reason, fix, mark: () => { this.setState({ skipMarked: Object.assign({}, S.skipMarked, { [S.sel]: Object.assign({}, marked, { [k]: true }) }) }); this.say('Marked — it will show up in the next EBR export'); } }));
+  const acked = S.acks[S.sel] || (L.stage === 3 ? 1 : 0.4);
+  const total = Math.max(1, L.n - sk.length);
+  const pros = ['ASCAP', 'BMI', 'SESAC'].map((name, k) => { const sent = Math.max(0, Math.round(total / 3) - (k === 2 ? 1 : 0)); const got = Math.round(sent * acked); return { name, text: `${got} of ${sent} acknowledged`, bar: `display: block; height: 100%; width: ${sent ? Math.round(got / sent * 100) : 100}%; background: ${got === sent ? '#0f8f88' : '#3b3fa0'}` }; });
+  return { exported: total, hasSesac: true, skipped, skippedCount: skipped.length, noSkips: skipped.length === 0, pros };
+})(),
+rerun: () => this.say('EBR re-run — already-exported titles skipped'),
+openExports: () => this.say('Opens EBR Exports in Finder'),
+importAcks: () => { this.setState({ acks: Object.assign({}, S.acks, { [S.sel]: 1 }) }); if (L.stage === 2) setLot(S.sel, { stage: 3 }); this.say('Acknowledgments imported — lot fully acknowledged'); },
+ paneReview: S.pane === 'review', paneNotes: S.pane === 'notes',
+tracks, checks, saveNotes: () => this.say('Notes saved'),
+newOpen: S.newOpen, openNew: () => this.setState({ newOpen: true }), closeNew: () => this.setState({ newOpen: false }),
+escNew: e => { if (e.key === 'Escape') this.setState({ newOpen: false }); },
+createLot: () => this.say('Lot created', { newOpen: false, tab: 'open', sel: S.lots.length, pane: 'tracks', lots: S.lots.concat([{ name: '[New lot]', stage: 0, n: 0, limit: 10, project: true, issues: 0 }]) }),
+hasToast: !!S.toast, toast: S.toast
+};
+}
+}
+</script>
+</body>
+</html>

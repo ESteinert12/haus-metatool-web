@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATMOSPHERE — Intake</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#fff}a:hover{color:#fff}
+input,select,textarea{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #f4f6f4; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #1c4767; display: flex; align-items: center; padding: 0 16px 0 76px; gap: 8px; color: #fff; font-size: 12px">
+<a href="Home8.dc.html" style="text-decoration: none; font-weight: 600">← Today</a>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">Intake</span>
+<span style="margin-left: auto; color: rgba(255,255,255,0.75)">● DB Online</span>
+<span>Kyle</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 24px; background: linear-gradient(120deg,#2f6fa8 0%,#17a3a0 60%,#7fc8a9 120%); color: #fff">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px">Intake</h1>
+<label for="client" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700">Client
+<select id="client" style="min-height: 38px; border-radius: 8px; border: 0; padding: 0 10px; font-size: 14px; min-width: 200px"><option>[Staging client]</option></select>
+</label>
+<span style="display: flex; gap: 8px; font-size: 13px; font-weight: 700">
+<span style="background: rgba(255,255,255,.2); border-radius: 999px; padding: 5px 12px">[#] new</span>
+<span style="background: rgba(255,255,255,.2); border-radius: 999px; padding: 5px 12px">[#] drafts</span>
+<span style="background: rgba(255,255,255,.2); border-radius: 999px; padding: 5px 12px">[#] ready</span>
+</span>
+<span style="margin-left: auto; display: flex; gap: 8px">
+<button onClick="{{ openStaging }}" type="button" style="font-weight: 700; font-size: 13px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); color: #fff; font-family: inherit">Open staging folder</button>
+<span style="position: relative"><button onClick="{{ toggleMore }}" onKeyDown="{{ escMore }}" aria-expanded="{{ moreOpen }}" type="button" aria-label="More actions" style="font-weight: 700; font-size: 13px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); color: #fff; font-family: inherit">More ▾</button>
+<sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" onKeyDown="{{ escMore }}" style="position: absolute; right: 0; top: 48px; z-index: 25; width: 260px; background: #fff; color: #14231d; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 6px">
+<button type="button" role="menuitem" onClick="{{ resetDrafts }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer">Reset this client's drafts</button>
+<button type="button" role="menuitem" onClick="{{ askCleanup }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: #9c3e22">Clean up staging duplicates…</button>
+</div>
+</sc-if>
+<sc-if value="{{ confirmCleanup }}" hint-placeholder-val="{{ false }}">
+<div role="alertdialog" aria-label="Confirm cleanup" style="position: absolute; right: 0; top: 48px; z-index: 26; width: 300px; background: #fff; color: #14231d; border: 1px solid #c6512f; border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<b style="color: #9c3e22">Remove staging folders that were already intaked?</b>
+<span style="color: #56625b">Only folders already safely in shipping are touched.</span>
+<span style="display: flex; gap: 8px"><button type="button" onClick="{{ doCleanup }}" style="font-weight: 700; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 0; background: #9c3e22; color: #fff; cursor: pointer">Clean up</button><button type="button" onClick="{{ cancelCleanup }}" autoFocus="{{ true }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Cancel</button></span>
+</div>
+</sc-if>
+</span>
+</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+
+<nav style="flex: 1 1 280px; max-width: 320px; background: #fff; border-right: 1px solid rgba(20,40,30,.12); display: flex; flex-direction: column">
+<div style="padding: 12px 16px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,40,30,.1)">Drops in staging</div>
+<sc-for list="{{ drops }}" as="d" hint-placeholder-count="7">
+<button type="button" onClick="{{ d.pick }}" style="{{ d.style }}">
+<span style="flex: 1; min-width: 0"><b style="display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Folder name]</b><span style="display: block; font-size: 12px; color: #56625b">[#] audio files</span></span>
+<span style="{{ d.chipStyle }}">{{ d.status }}</span>
+</button>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="padding: 18px 28px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<div style="flex: 1 1 300px; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; color: #1c6b8f">Drop {{ pos }} of 7 · [Folder name]</div>
+<h2 style="margin: 2px 0 0; font-family: 'Playfair Display',serif; font-size: 26px">[Track title]</h2>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="5"><span style="{{ s.style }}">{{ s.mark }} {{ s.label }}</span></sc-for>
+</div>
+</div>
+
+<div style="flex: 1; padding: 6px 28px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-content: start">
+
+<section style="background: #fff; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 14px">1 · Basics</h3>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Title<input type="text" value="[Track title]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px; color: #14231d"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Composer<input type="text" value="[Composer] ([ID])" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px; color: #14231d"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Vocals<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"><option>No Vocals</option><option>Male Vocals</option><option>Female Vocals</option><option>Male And Female Vocals</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Key<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"><option>[Key]</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">BPM<input type="text" value="[BPM]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px; color: #14231d"></label>
+</div>
+</section>
+
+<section style="background: #fff; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 14px">2 · Tags</h3>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Genre<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"><option>[Genre]</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Subgenre<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"><option>[Subgenre]</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Mood<select style="display: block; width: 100%; margin-top: 4px; min-height: 40px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"><option>[Mood 1]</option></select></label>
+<label style="{{ kslLblStyle }}">{{ kslLabel }}<input type="text" onInput="{{ setKsl }}" value="{{ ksl }}" placeholder="Pick from KSL list" style="{{ kslStyle }}"></label>
+</div>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Reminds me of<input type="text" placeholder="film, show, album" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"></label>
+</section>
+
+<section style="background: #fff; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 14px">3 · Story</h3>
+<label style="{{ descLblStyle }}">{{ descLabel }}<textarea rows="4" onInput="{{ setDesc }}" value="{{ desc }}" placeholder="What does it sound like, where would it work?" style="{{ descStyle }}"></textarea></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Plot arc<input type="text" placeholder="e.g. builds, drops, resolves" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px; font-size: 14px"></label>
+</section>
+
+<section style="background: #fff; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 14px">4 · Files &amp; lot</h3>
+<div style="font-size: 12px; color: #56625b">Files will be renamed to:</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px">
+<span style="display: flex; gap: 8px; align-items: center; background: #f4f6f4; border-radius: 8px; padding: 8px 10px"><button onClick="{{ playFull }}" type="button" aria-label="{{ fullLabel }}" style="width: 28px; height: 28px; border-radius: 50%; border: 0; background: #2f6fa8; color: #fff; cursor: pointer">{{ fullIcon }}</button><span style="flex: 1; min-width: 0"><span style="color: #56625b; text-decoration: line-through">[original_FULL.wav]</span><br><b>[HAUS_Title_Key_SKU_FULL.wav]</b></span></span>
+<span style="display: flex; gap: 8px; align-items: center; background: #f4f6f4; border-radius: 8px; padding: 8px 10px"><button onClick="{{ playSting }}" type="button" aria-label="{{ stingLabel }}" style="width: 28px; height: 28px; border-radius: 50%; border: 0; background: #2f6fa8; color: #fff; cursor: pointer">{{ stingIcon }}</button><span style="flex: 1; min-width: 0"><span style="color: #56625b; text-decoration: line-through">[original_STING.wav]</span><br><b>[HAUS_Title_Key_SKU_STING.wav]</b></span></span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px; border-top: 1px solid rgba(20,40,30,.1); padding-top: 10px">
+<span style="flex: 1"><span style="display: block; font-size: 12px; font-weight: 700; color: #56625b">SKU</span><b>[SKU]</b></span>
+<span style="flex: 1"><span style="display: block; font-size: 12px; font-weight: 700; color: #56625b">Lot</span><sc-if value="{{ notLotPick }}" hint-placeholder-val="{{ true }}"><b>{{ lot }}</b></sc-if><sc-if value="{{ lotPick }}" hint-placeholder-val="{{ false }}"><select aria-label="Lot" onChange="{{ setLot }}" style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"><option>[Lot name]</option><option>[Lot B]</option><option>[New lot…]</option></select></sc-if></span>
+<button onClick="{{ toggleLot }}" type="button" style="font-family: inherit; font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff">{{ lotBtn }}</button>
+</div>
+</section>
+</div>
+
+<div style="position: sticky; bottom: 0; background: #fff; border-top: 1px solid rgba(20,40,30,.14); box-shadow: 0 -6px 18px rgba(10,40,30,.08); padding: 12px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="font-size: 13px; color: #56625b">{{ savedText }}</span>
+<span style="{{ neededStyle }}">{{ neededText }}</span>
+<span style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ prev }}" style="font-family: inherit; font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff">← Previous</button>
+<button type="button" onClick="{{ next }}" style="font-family: inherit; font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff">Skip for now →</button>
+<button onClick="{{ doIntake }}" type="button" aria-disabled="{{ notReady }}" style="{{ intakeStyle }}">Intake this track</button>
+</span>
+</div>
+</main>
+</div>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 360px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { sel: 1, st: ['Ready', 'Draft', 'New', 'New', 'Error', 'New', 'Draft'], fields: {}, playing: null, moreOpen: false, confirmCleanup: false, lotPick: false, lot: '[Lot name]', toast: '' }; }
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
+renderVals() {
+const S = this.state, st = S.st, sel = S.sel;
+const f = S.fields[sel] || { ksl: '', desc: '' };
+const setF = (k, v) => this.setState({ fields: Object.assign({}, S.fields, { [sel]: Object.assign({}, f, { [k]: v }) }), st: st.map((x, i) => i === sel && x === 'New' ? 'Draft' : x) });
+const chip = { Ready: ['#d8f1ee', '#0a6b65'], Draft: ['#f8edd2', '#6e5714'], New: ['#e3eef7', '#1c4767'], Error: ['#fbe2d7', '#9c3e22'], Intaken: ['#14231d', '#fff'] };
+const drops = st.map((s, i) => ({ status: s,
+pick: () => this.setState({ sel: i, playing: null, lotPick: false }),
+chipStyle: `font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: ${chip[s][0]}; color: ${chip[s][1]}`,
+style: 'all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; min-height: 56px; border-bottom: 1px solid rgba(20,40,30,.08); border-left: 4px solid ' + (i === sel ? '#17a3a0; background: #e6f4f3' : 'transparent') + (s === 'Intaken' ? '; opacity: .55' : '') }));
+const hasKsl = f.ksl.trim().length > 0, hasDesc = f.desc.trim().length > 0;
+const missing = [hasKsl ? null : 'KSL', hasDesc ? null : 'Description'].filter(Boolean);
+const ready = missing.length === 0 && st[sel] !== 'Intaken';
+const done = [true, hasKsl, hasDesc, true];
+const steps = ['Basics', 'Tags', 'Story', 'Files & lot'].map((label, i) => ({ label, mark: done[i] ? '✓' : '•',
+style: 'font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; ' + (done[i] ? 'background: #d8f1ee; color: #0a6b65' : 'background: #fbe2d7; color: #9c3e22') }));
+const lbl = ok => 'font-size: 12px; font-weight: 700; color: ' + (ok ? '#56625b' : '#9c3e22');
+const box = ok => 'display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 0 10px; border-radius: 8px; font-size: 14px; border: ' + (ok ? '1px solid rgba(20,40,30,.2)' : '2px solid #c6512f');
+const tog = k => () => this.setState({ playing: S.playing === k ? null : k });
+const nextOpen = () => { for (let j = 1; j <= st.length; j++) { const k = (sel + j) % st.length; if (st[k] !== 'Intaken') return k; } return sel; };
+return { drops, steps, pos: sel + 1,
+prev: () => this.setState({ sel: Math.max(0, sel - 1), playing: null }),
+next: () => this.setState({ sel: Math.min(st.length - 1, sel + 1), playing: null }),
+ksl: f.ksl, desc: f.desc, setKsl: e => setF('ksl', e.target.value), setDesc: e => setF('desc', e.target.value),
+kslLabel: hasKsl ? 'Kinda Sounds Like' : 'Kinda Sounds Like · needed', kslLblStyle: lbl(hasKsl), kslStyle: box(hasKsl) + '; min-height: 40px',
+descLabel: hasDesc ? 'Description' : 'Description · needed', descLblStyle: lbl(hasDesc), descStyle: box(hasDesc) + '; padding: 8px 10px; resize: vertical',
+savedText: hasKsl || hasDesc ? '✓ Draft saved just now' : 'Nothing typed yet',
+neededText: st[sel] === 'Intaken' ? 'Already intaken' : ready ? 'Everything needed is filled in' : `${missing.length} field${missing.length > 1 ? 's' : ''} needed: ${missing.join(', ')}`,
+neededStyle: 'font-size: 13px; font-weight: 700; color: ' + (ready ? '#0a6b65' : '#9c3e22'),
+notReady: !ready,
+intakeStyle: 'font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 20px; border-radius: 10px; border: 0; color: #fff; cursor: ' + (ready ? 'pointer; background: linear-gradient(135deg,#2f6fa8,#17a3a0)' : 'not-allowed; background: #8fa3ad'),
+doIntake: () => ready ? this.say(`Drop ${sel + 1} intaken and moved to shipping`, { st: st.map((x, i) => i === sel ? 'Intaken' : x), sel: nextOpen(), playing: null }) : this.say(`Fill in ${missing.join(' and ')} first`),
+openStaging: () => this.say('Opens the staging folder in Finder (desktop app)'),
+moreOpen: S.moreOpen, toggleMore: () => this.setState({ moreOpen: !S.moreOpen, confirmCleanup: false }),
+escMore: e => { if (e.key === 'Escape') this.setState({ moreOpen: false, confirmCleanup: false }); },
+resetDrafts: () => this.say('Drafts for this client cleared', { moreOpen: false, fields: {}, st: st.map(x => x === 'Draft' ? 'New' : x) }),
+confirmCleanup: S.confirmCleanup, askCleanup: () => this.setState({ moreOpen: false, confirmCleanup: true }),
+doCleanup: () => this.say('Removed staging folders already in shipping', { confirmCleanup: false }), cancelCleanup: () => this.setState({ confirmCleanup: false }),
+playFull: tog('full'), fullIcon: S.playing === 'full' ? '❚❚' : '▶', fullLabel: S.playing === 'full' ? 'Pause full mix' : 'Play full mix',
+playSting: tog('sting'), stingIcon: S.playing === 'sting' ? '❚❚' : '▶', stingLabel: S.playing === 'sting' ? 'Pause sting' : 'Play sting',
+lot: S.lot, lotPick: S.lotPick, notLotPick: !S.lotPick, lotBtn: S.lotPick ? 'Done' : 'Change lot',
+toggleLot: () => this.setState({ lotPick: !S.lotPick }), setLot: e => this.setState({ lot: e.target.value }),
+hasToast: !!S.toast, toast: S.toast };
+}
+}
+</script>
+</body>
+</html>
