@@ -16797,10 +16797,39 @@ function deduplicateHausNames(nameMap) {
   return result
 }
 
+// 2026-12-04: before an intake touches anything, make sure the server is answering.
+// A song started while the server was down failed halfway with a cryptic JSON error and
+// burned a SKU (C32f0014/0024/0034). Web mode only -- the Electron build has no tunnel.
+// Waits up to maxWaitMs so a nodemon auto-restart is absorbed; throws if still down, and
+// nothing has been copied, uploaded or numbered at that point.
+async function _intakeServerPreflight(maxWaitMs = 90000) {
+  if (location.protocol === 'file:') return
+  const deadline = Date.now() + maxWaitMs
+  let detail = ''
+  for (;;) {
+    const ctl = new AbortController()
+    const t = setTimeout(() => ctl.abort(), 8000)
+    try {
+      const r = await fetch('/api/b2/status', { credentials: 'include', signal: ctl.signal })
+      clearTimeout(t)
+      if (r.status !== 502 && r.status !== 503 && r.status !== 504) return
+      detail = 'HTTP ' + r.status
+    } catch (e) {
+      clearTimeout(t)
+      detail = e && e.name === 'AbortError' ? 'no answer' : 'network error'
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`Server unreachable (${detail}). Nothing was changed for this song -- restart the server, then run it again.`)
+    }
+    await new Promise(res => setTimeout(res, 5000))
+  }
+}
+
 async function executeIntake(snapshot = null) {
   const bgMode = !!snapshot
   if (!snapshot) { _intakeUploadFailures = []; _intakeArchiveFailures = [] }
   try {
+  await _intakeServerPreflight()
   // B2 is the second copy. Without it a song still ships locally and saves, but
   // nothing is uploaded and source folders are kept rather than retired. Say so
   // once, up front, instead of only warning in the console.

@@ -4,19 +4,49 @@
 
 ;(function () {
 
+  // 2026-12-04: every call used to do `await fetch(...)` then `r.json()` with no check.
+  // When the server was down the Cloudflare tunnel answered with an HTML "502 Bad
+  // Gateway" page, and the parse failed with `Unexpected token '<', "<!DOCTYPE"...` --
+  // which is all intake showed for three songs, with no hint the server was gone.
+  // These helpers still THROW on failure (callers like pgQ rely on that), but with a
+  // message that says what happened. JSON bodies on any status, e.g. a 401 with
+  // {error}, still pass through untouched.
+  async function _fetchJson(path, init) {
+    let r
+    try { r = await fetch(path, init) }
+    catch (e) { const err = new Error(`Server unreachable (network error) [${path}]`); err.unreachable = true; throw err }
+    const ct = r.headers.get('content-type') || ''
+    if (ct.includes('application/json')) return r.json()
+    const gateway = r.status === 502 || r.status === 503 || r.status === 504
+    const err = new Error(gateway
+      ? `Server unreachable (HTTP ${r.status}) -- is the server running? [${path}]`
+      : `Server returned a non-JSON response (HTTP ${r.status}) [${path}]`)
+    err.unreachable = gateway
+    throw err
+  }
+
+  // No automatic retry for POSTs: a retried write could be applied twice.
   async function _post(path, body) {
-    const r = await fetch(path, {
+    return _fetchJson(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       credentials: 'include'
     })
-    return r.json()
   }
 
+  // Reads are safe to repeat, so ride out a short outage (~4.5s) before giving up.
   async function _get(path) {
-    const r = await fetch(path, { credentials: 'include' })
-    return r.json()
+    let lastErr
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { return await _fetchJson(path, { credentials: 'include' }) }
+      catch (e) {
+        lastErr = e
+        if (!e.unreachable) throw e
+        if (attempt < 2) await new Promise(res => setTimeout(res, (attempt + 1) * 1500))
+      }
+    }
+    throw lastErr
   }
 
   // ── Filesystem ──────────────────────────────────────────────────────────
@@ -107,8 +137,7 @@
       } else {
         fd.append('file', fileOrPath instanceof Blob ? fileOrPath : new Blob([fileOrPath]))
       }
-      const r = await fetch('/api/b2/upload-file', { method: 'POST', body: fd, credentials: 'include' })
-      return r.json()
+      return _fetchJson('/api/b2/upload-file', { method: 'POST', body: fd, credentials: 'include' })
     }
   }
 

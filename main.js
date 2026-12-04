@@ -494,6 +494,7 @@ ipcMain.handle('b2-get-upload-url', async (_, bucketId) => {
         res.on('data', c => data += c)
         res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }))
       })
+      req.setTimeout(30000, () => req.destroy(new Error('b2_get_upload_url timed out after 30s')))
       req.on('error', reject)
       req.write(bodyStr)
       req.end()
@@ -525,6 +526,8 @@ ipcMain.handle('b2-upload-file', async (_, uploadUrl, uploadAuthToken, filePath,
         res.on('data', c => data += c)
         res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }))
       })
+      // Idle timeout: a hung connection used to stall the whole batch forever.
+      req.setTimeout(300000, () => req.destroy(new Error('B2 upload timed out after 5 min with no response')))
       req.on('error', reject)
       req.write(fileBuffer)
       req.end()
