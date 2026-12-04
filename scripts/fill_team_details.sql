@@ -5,6 +5,12 @@
 DO $$
 DECLARE n int;
 BEGIN
+  -- 2026-12-04: C32g (TM1532) was created with empty details; filled from team_writers (SOCAN 33 / APRA 33 / SOCAN 34).
+  UPDATE teams SET writer_detail = 'Hugo McLaughlin, SOCAN, 16.5 | Bryn-Troy Evans, APRA, 16.5 | Celine Nicole Simard, SOCAN, 17', pub_detail = 'HAUS Collection Musik, ASCAP, 33 | HAUS Collection Musik, ASCAP, 33 | HAUS Collection Musik, ASCAP, 34'
+   WHERE team_id = 'TM1532' AND composer_full_id = 'C32g'
+     AND (writer_detail IS NULL OR writer_detail = '') AND (pub_detail IS NULL OR pub_detail = '');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN RAISE EXCEPTION 'TM1532 C32g: updated % rows, expected 1', n; END IF;
   UPDATE teams SET writer_detail = 'Hugo McLaughlin, SOCAN, 16.5 | Bryn-Troy Evans, APRA, 16.5 | Natalie Charlotte Burne, APRA, 17', pub_detail = 'HAUS Collection Musik, ASCAP, 33 | HAUS Collection Musik, ASCAP, 33 | HAUS Collection Musik, ASCAP, 34'
    WHERE team_id = 'TM1531' AND composer_full_id = 'C32f'
      AND (writer_detail IS NULL OR writer_detail = '') AND (pub_detail IS NULL OR pub_detail = '');
