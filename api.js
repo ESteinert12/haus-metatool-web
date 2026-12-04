@@ -26,6 +26,16 @@ process.on('uncaughtException', e => {
     console.warn('[uncaughtException] transient Postgres/Neon connection drop -- treating as non-fatal, not exiting')
     return
   }
+  // A write to a socket/pipe the other end already closed (a browser tab or the
+  // Cloudflare tunnel dropping mid-response, or a closed stdout/stderr pipe) throws
+  // 'write EPIPE' on a stream no code path of ours owns. On 2026-12-04 one of these
+  // killed the server in the middle of an onboarding batch, and every song after it
+  // failed. It affects only that one dead connection, so it is non-fatal. Narrow on
+  // purpose: only code EPIPE from a write syscall; everything else still exits.
+  if (e && e.code === 'EPIPE' && e.syscall === 'write') {
+    console.warn('[uncaughtException] write EPIPE (peer closed the connection) -- non-fatal, not exiting')
+    return
+  }
   process.exit(1)
 })
 // Rejections stay non-fatal - one failed query should not kill the server - but
