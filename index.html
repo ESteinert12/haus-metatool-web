@@ -1364,6 +1364,10 @@ body.dyslexic-font{letter-spacing:.02em}
       <span style="font-size:15px;font-weight:600;color:#1a2226">Shows & Episodes</span>
       <span style="font-size:11px;color:#4b5a5e">Per-show episode breakdown: confirmed cues, $ earned, songs missing from royalty statements.</span>
       <div style="flex:1"></div>
+      <input type="file" id="shows-cuesheet-file-input" accept=".csv,.xlsx,.xlsm" multiple style="display:none" onchange="cueSheetFilesSelected(this.files, 'shows-cuesheet-file-input')">
+      <input type="file" id="shows-cuesheet-folder-input" webkitdirectory multiple style="display:none" onchange="cueSheetFolderSelected(this.files, 'shows-cuesheet-folder-input')">
+      <button class="btn" onclick="document.getElementById('shows-cuesheet-folder-input').click()" title="Pick an entire folder -- every .csv/.xlsx/.xlsm inside it, any depth of subfolders, gets queued for import automatically in batches"><i class="ti ti-folder"></i> Import Folder</button>
+      <button class="btn btn-primary" id="shows-cuesheet-import-btn" onclick="document.getElementById('shows-cuesheet-file-input').click()"><i class="ti ti-upload"></i> Import Cue Sheet</button>
       <button class="btn" id="shows-new-show-btn" onclick="openShowFormModal('new-show')" style="display:none"><i class="ti ti-plus"></i> New show</button>
     </div>
     <div style="display:flex;flex:1;overflow:hidden;min-height:0">
@@ -9652,24 +9656,24 @@ async function deleteCueSheet(id) {
   toast('Cue sheet deleted.', 'info')
 }
 
-async function cueSheetUpload(file) {
+async function cueSheetUpload(file, inputId = 'cuesheet-file-input') {
   if (!file) return
   const fd = new FormData()
   fd.append('file', file)
-  const btn = document.querySelector('#section-cuesheets .btn-primary')
+  const btn = _cueSheetImportBtnFor(inputId)
   if (btn) { btn.disabled = true; btn.textContent = 'Importing…' }
   try {
     const r = await fetch('/api/cue-sheets/import', { method: 'POST', body: fd }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
     if (!r.ok) { alert(r.error || 'Import failed'); return }
-    await loadCueSheetsSection()
-    openCueSheetDetail(r.cueSheetId)
+    await _refreshAfterCueSheetImport()
+    if (currentSection !== 'shows') openCueSheetDetail(r.cueSheetId)
     if (r.needsShowCode) showAssignShowToast(r.needsShowCode)
     if (r.otherSheetsForEpisode?.length) {
       toast(`Imported, but this episode already has ${r.otherSheetsForEpisode.length} other cue sheet${r.otherSheetsForEpisode.length === 1 ? '' : 's'} on file (${r.otherSheetsForEpisode.map(s => s.source_filename).join(', ')}) -- check this isn't the same thing re-imported under a different name.`, 'error', 12000)
     }
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-upload"></i> Import Cue Sheet' }
-    document.getElementById('cuesheet-file-input').value = ''
+    document.getElementById(inputId).value = ''
   }
 }
 
@@ -9734,11 +9738,34 @@ async function assignShowToEpisode(episodeId, code, showName, btnEl) {
 // the new cue sheet's detail pane automatically) untouched for the common
 // case, and only routes through the new bulk path + result modal when more
 // than one file is picked.
-function cueSheetFilesSelected(fileList) {
+function _cueSheetImportBtnFor(inputId) {
+  return inputId === 'shows-cuesheet-file-input' || inputId === 'shows-cuesheet-folder-input'
+    ? document.getElementById('shows-cuesheet-import-btn')
+    : document.querySelector('#section-cuesheets .btn-primary')
+}
+// Both the Cue Sheets tab and the Shows & Episodes tab can trigger an
+// import now (added 2026-12-08) -- whichever list(s) are actually affected
+// need refreshing afterward regardless of which button was clicked, since
+// a folder import can create/complete episodes for shows the OTHER tab has
+// cached too.
+async function _refreshAfterCueSheetImport() {
+  await loadCueSheetsSection()
+  if (currentSection === 'shows') {
+    const keepIdx = _allShowsRows.findIndex(r => r === _currentShowRow)
+    await loadShowsSection()
+    if (keepIdx >= 0) {
+      const sameRow = _allShowsRows.findIndex(r => r.kind === _currentShowRow.kind &&
+        (r.kind === 'show' ? r.id === _currentShowRow.id : r.program === _currentShowRow.program))
+      if (sameRow >= 0) selectShow(sameRow)
+    }
+  }
+}
+
+function cueSheetFilesSelected(fileList, inputId = 'cuesheet-file-input') {
   const files = Array.from(fileList || [])
   if (!files.length) return
-  if (files.length === 1) { cueSheetUpload(files[0]); return }
-  cueSheetImportBulkChunked(files, 'cuesheet-file-input')
+  if (files.length === 1) { cueSheetUpload(files[0], inputId); return }
+  cueSheetImportBulkChunked(files, inputId)
 }
 
 // Added 2026-11-18, Erik: "should we batch import shows/episodes from our
@@ -9752,14 +9779,14 @@ function cueSheetFilesSelected(fileList) {
 // -- a folder full of .xls/.DS_Store/etc would otherwise get silently
 // rejected per-file by the server one at a time, burning a whole result row
 // each for no reason.
-function cueSheetFolderSelected(fileList) {
+function cueSheetFolderSelected(fileList, inputId = 'cuesheet-folder-input') {
   const all = Array.from(fileList || [])
   if (!all.length) return
   const files = all.filter(f => /\.(csv|xlsx|xlsm)$/i.test(f.name))
   const skipped = all.length - files.length
   if (!files.length) { toast('No .csv/.xlsx/.xlsm files found in that folder.', 'error'); return }
   if (skipped) toast(`${skipped} file${skipped === 1 ? '' : 's'} in that folder skipped (not .csv/.xlsx/.xlsm).`, 'info')
-  cueSheetImportBulkChunked(files, 'cuesheet-folder-input')
+  cueSheetImportBulkChunked(files, inputId)
 }
 
 // Shared by both the plain multi-file picker and the folder picker.
@@ -9776,7 +9803,7 @@ const CUE_SHEET_IMPORT_CHUNK = 150
 async function cueSheetImportBulkChunked(files, inputId) {
   const chunks = []
   for (let i = 0; i < files.length; i += CUE_SHEET_IMPORT_CHUNK) chunks.push(files.slice(i, i + CUE_SHEET_IMPORT_CHUNK))
-  const btn = document.querySelector('#section-cuesheets .btn-primary')
+  const btn = _cueSheetImportBtnFor(inputId)
   const setLabel = (text) => { if (btn) btn.innerHTML = `<i class="ti ti-upload"></i> ${text}` }
   if (btn) btn.disabled = true
   const combined = { imported: 0, failed: 0, total: 0, results: [] }
@@ -9795,7 +9822,7 @@ async function cueSheetImportBulkChunked(files, inputId) {
       combined.imported += r.imported; combined.failed += r.failed; combined.total += r.total
       combined.results.push(...r.results)
     }
-    await loadCueSheetsSection()
+    await _refreshAfterCueSheetImport()
     showCueSheetBulkResultModal(combined)
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-upload"></i> Import Cue Sheet' }
@@ -19938,8 +19965,8 @@ function handleRefreshB2Cache() {
       blurb: 'Intake · Finish Queue', countKind: 'badge' },
     { id: 'lots', name: 'Lots', grad: ['#1d4f8f', '#3b3fa0', '#8e6bd1'],
       blurb: 'Build, review, ship and register lots.', countKind: 'none' },
-    { id: 'shows', name: 'Cue Sheets', grad: ['#e8714f', '#f3a878', '#13a883'],
-      blurb: 'Shows, episodes and the cue sheets that list our music.', countKind: 'none' },
+    { id: 'shows', name: 'Shows & Episodes', grad: ['#e8714f', '#f3a878', '#13a883'],
+      blurb: 'Browse every show by episode: confirmed cues, $ earned, and what\'s missing from royalty statements.', countKind: 'none' },
     { id: 'royalties', name: 'Royalties', grad: ['#c6512f', '#e8a33d', '#0c7a60'],
       blurb: 'Statements and what each track earned. Admin only.', countKind: 'label', countLabel: 'Admin' },
     { id: null, name: 'Communicate', grad: ['#d6336c', '#e8a33d', '#0e8f82'],
