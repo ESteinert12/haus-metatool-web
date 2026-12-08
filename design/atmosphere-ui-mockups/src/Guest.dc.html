@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HAUS Music — Catalog</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#0c7a60}a:hover{color:#095c48}
+input,select,textarea,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #f7f1e3; display: flex; flex-direction: column; position: relative">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 28px; background: #fffdf8; border-bottom: 1px solid rgba(20,40,30,.12)">
+<b style="font-family: 'Playfair Display',serif; font-size: 22px; color: #0c7a60">HAUS</b><span style="font-size: 13px; color: #56625b">Music + Sound</span>
+<span style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ openSignIn }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Sign in</button>
+<button type="button" onClick="{{ openContact }}" style="font-weight: 700; font-size: 13px; min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: linear-gradient(135deg,#e8714f,#13a883); color: #fff; cursor: pointer">Work with us</button>
+</span>
+</header>
+
+<section style="padding: 34px 28px 26px; background: linear-gradient(120deg,#e8714f 0%,#f3a878 50%,#13a883 120%); color: #fff">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 38px; text-shadow: 0 1px 3px rgba(0,0,0,.18)">Music for picture</h1>
+<p style="margin: 6px 0 18px; font-size: 15px; max-width: 620px; opacity: .95">[One line about the HAUS catalog.] Listen to anything — sign in or get in touch to license.</p>
+<label for="gq" style="display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 0 8px 0 16px; min-height: 52px; max-width: 760px; box-shadow: 0 8px 22px rgba(0,0,0,.18)">
+<span style="font-size: 13px; font-weight: 700; color: #56625b">Search</span>
+<input id="gq" type="text" placeholder="Title, mood, or a show it reminds you of…" style="flex: 1; border: 0; outline: none; font-size: 16px; min-width: 0; color: #14231d">
+</label>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 28px; background: #fffdf8; border-bottom: 1px solid rgba(20,40,30,.12)">
+<span style="font-size: 12px; font-weight: 700; color: #56625b">Moods</span>
+<sc-for list="{{ moods }}" as="m" hint-placeholder-count="6">
+<button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="{{ m.style }}">{{ m.label }}</button>
+</sc-for>
+<select aria-label="Genre" style="margin-left: auto; min-height: 36px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); padding: 0 8px; font-size: 13px"><option>All genres</option><option>[Genre]</option></select>
+<b style="font-size: 13px">[#] tracks</b>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<main style="flex: 999 1 560px; min-width: 0; padding: 18px 28px">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; overflow: hidden">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<div style="{{ r.style }}">
+<button type="button" onClick="{{ r.play }}" aria-label="{{ r.label }}" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#e8714f,#13a883); color: #fff; cursor: pointer; font-size: 12px">{{ r.icon }}</button>
+<button type="button" onClick="{{ r.pick }}" style="border: 0; background: none; padding: 0; text-align: left; cursor: pointer; min-width: 0"><b style="display: block; font-size: 14px">[Track title]</b><span style="display: block; font-size: 12px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Short description]</span></button>
+<span style="font-size: 13px; color: #56625b">[Genre] · [Mood]</span>
+<span style="font-size: 12px; color: #56625b">[0:00]</span>
+</div>
+</sc-for>
+</div>
+</main>
+<aside style="flex: 1 1 320px; max-width: 380px; padding: 18px 28px 18px 0">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px rgba(10,40,30,.08)">
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 24px">[Track title]</h2>
+<div style="font-size: 13px; color: #56625b">[Genre] · [Mood] · [Length]</div>
+<div style="display: flex; align-items: center; gap: 10px; background: #efe6d2; border-radius: 10px; padding: 10px">
+<button type="button" onClick="{{ mainPlay }}" aria-label="{{ mainLabel }}" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#e8714f,#13a883); color: #fff; cursor: pointer">{{ mainIcon }}</button>
+<span style="font-size: 13px; color: #56625b">{{ mainText }}</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55">[Description]</p>
+<button type="button" onClick="{{ openContact }}" style="font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 10px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">Ask about licensing this track</button>
+<button type="button" onClick="{{ openSignIn }}" style="font-weight: 600; font-size: 14px; min-height: 44px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Clients: sign in to download &amp; save</button>
+<span style="font-size: 12px; color: #56625b">Previews are watermarked [if true]. Downloads and playlists need an account.</span>
+</div>
+</aside>
+</div>
+
+<sc-if value="{{ signInOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Sign in" onKeyDown="{{ esc }}" style="position: absolute; inset: 0; z-index: 30; background: rgba(20,30,25,.4); display: flex; align-items: flex-start; justify-content: center; padding-top: 110px">
+<div style="width: 420px; max-width: 92%; background: #fffdf8; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.3); padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px">Sign in</h2>
+<div role="radiogroup" aria-label="I am a" style="display: flex; gap: 6px">
+<sc-for list="{{ who }}" as="w" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ w.on }}" onClick="{{ w.pick }}" style="{{ w.style }}">{{ w.label }}</button></sc-for>
+</div>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Email or username<input type="text" autocomplete="username" autoFocus="{{ true }}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Password<input type="password" autocomplete="current-password" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"></label>
+<div style="display: flex; gap: 8px; align-items: center">
+<button type="button" onClick="{{ forgot }}" style="border: 0; background: none; padding: 0; color: #0c7a60; font-weight: 700; font-size: 13px; cursor: pointer">Forgot password?</button>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{ close }}" style="font-weight: 600; font-size: 14px; min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Cancel</button>
+<button type="button" onClick="{{ signIn }}" style="font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">Sign in</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ contactOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Work with HAUS" onKeyDown="{{ esc }}" style="position: absolute; inset: 0; z-index: 30; background: rgba(20,30,25,.4); display: flex; align-items: flex-start; justify-content: center; padding-top: 90px">
+<div style="width: 480px; max-width: 92%; background: #fffdf8; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.3); padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px">Work with HAUS</h2>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Your name<input type="text" autocomplete="name" autoFocus="{{ true }}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Email<input type="email" autocomplete="email" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">What are you working on?<textarea rows="3" placeholder="Show, network, what you need…" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></textarea></label>
+<span style="font-size: 12px; color: #56625b">We'll include the track you were looking at.</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<button type="button" onClick="{{ close }}" style="font-weight: 600; font-size: 14px; min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Cancel</button>
+<button type="button" onClick="{{ send }}" style="font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">Send</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 380px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { sel: 0, playing: null, mood: null, modal: null, who: 'client', toast: '' }; }
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
+renderVals() {
+const S = this.state;
+const moods = ['[Tense]', '[Uplifting]', '[Dark]', '[Playful]', '[Epic]', '[Chill]'].map(label => { const on = S.mood === label; return { label, on, pick: () => this.setState({ mood: on ? null : label }),
+style: 'font-size: 13px; min-height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; ' + (on ? 'font-weight: 700; border: 0; background: #0c7a60; color: #fff' : 'font-weight: 600; border: 1px solid rgba(20,40,30,.2); background: #fff; color: #14231d') }; });
+const n = S.mood ? 5 : 8;
+const rows = Array.from({ length: n }, (_, i) => ({ icon: S.playing === i ? '❚❚' : '▶', label: S.playing === i ? 'Pause preview' : 'Play preview',
+play: () => this.setState({ playing: S.playing === i ? null : i, sel: i }), pick: () => this.setState({ sel: i }),
+style: 'display: grid; grid-template-columns: 48px minmax(0, 2.4fr) minmax(0, 1.2fr) 60px; gap: 12px; align-items: center; padding: 10px 16px; min-height: 58px; border-bottom: 1px solid rgba(20,40,30,.08); border-left: 3px solid ' + (i === S.sel ? '#13a883; background: #eaf7f1' : 'transparent') }));
+const close = { modal: null };
+return { moods, rows,
+mainPlay: () => this.setState({ playing: S.playing === S.sel ? null : S.sel }), mainIcon: S.playing === S.sel ? '❚❚' : '▶', mainLabel: S.playing === S.sel ? 'Pause preview' : 'Play preview', mainText: S.playing === S.sel ? 'Playing preview [0:12]' : 'Preview · [0:00]',
+signInOpen: S.modal === 'signin', contactOpen: S.modal === 'contact',
+openSignIn: () => this.setState({ modal: 'signin' }), openContact: () => this.setState({ modal: 'contact' }),
+close: () => this.setState(close), esc: e => { if (e.key === 'Escape') this.setState(close); },
+who: [['client', 'Client'], ['composer', 'Composer']].map(([k, label]) => ({ label, on: S.who === k, pick: () => this.setState({ who: k }),
+style: 'flex: 1; font-size: 13px; min-height: 38px; border-radius: 8px; cursor: pointer; ' + (S.who === k ? 'font-weight: 700; border: 0; background: #0c7a60; color: #fff' : 'font-weight: 600; border: 1px solid rgba(20,40,30,.2); background: #fff; color: #14231d') })),
+signIn: () => this.say(S.who === 'client' ? 'Opens the client portal' : 'Opens the composer portal', close),
+forgot: () => this.say('Sends a reset request to HAUS'),
+send: () => this.say('Sent — HAUS will be in touch', close),
+hasToast: !!S.toast, toast: S.toast };
+}
+}
+</script>
+</body>
+</html>

@@ -44,7 +44,18 @@ Clickable mockups on Kyle's design canvas "ATMOSPHERE UI" (ask Kyle to share it)
 - Cue Sheets: shows → episodes → status lanes, + New show / + New episode / Edit show
 - Royalties (admin): side panel by PRO (All, ASCAP, BMI, SESAC, SOCAN, Other),
   each PRO with statements / unmatched lines / top tracks & shows
-- Client portal music library (for client-portal.html, later)
+- Client portal music library (for client-portal.html, later) — description now sits in its own
+  column; composer name is small, under the title
+- Composer portal (redo of producer.html / /api/writer-portal/*): Home tiles,
+  Assignments (Assigned → In progress → Delivered → Approved, brief + what to
+  deliver, Deliver locked until full mix + stems are uploaded), My music
+  (split, registration, placements — no earnings shown yet, Kyle's call),
+  Notifications, Account. "Artist portal" = the same people, same portal.
+- Guest catalog (redo of guest.html): search, mood chips, previews only,
+  "Ask about licensing", sign in as Client or Composer, "Work with us" form
+
+Updated 2026-12-08: Collection, Track page and client library now show the
+description larger and the composer name smaller.
 
 Note: the branch still has the earlier 4-group launcher; the mockups have moved
 on to 8 tiles. Porting the mockups into index.html is the next step.

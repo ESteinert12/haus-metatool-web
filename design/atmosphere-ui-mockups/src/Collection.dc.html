@@ -107,8 +107,8 @@ input,select,textarea,button{font-family:inherit}
 <div onClick="{{ r.pick }}" style="{{ r.style }}">
 <button type="button" onClick="{{ r.toggle }}" aria-label="{{ r.addLabel }}" style="{{ r.addStyle }}">{{ r.addIcon }}</button>
 <button type="button" onClick="{{ r.pick }}" aria-label="Show this track in the side panel" style="border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-size: 12px; font-weight: 700; color: #0a6b65; text-decoration: underline dotted">[SKU]</button>
-<span style="min-width: 0"><a href="Track.dc.html" style="display: block; font-size: 13px; font-weight: 700; color: #14231d">[Track title]</a><span style="display: block; font-size: 12px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed rgba(20,40,30,.25)">{{ r.desc }}</span></span>
-<span style="font-size: 13px">[Composer]</span>
+<span style="min-width: 0"><a href="Track.dc.html" style="display: block; font-size: 13px; font-weight: 700; color: #14231d">[Track title]</a><span style="display: block; font-size: 14px; color: #33403a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed rgba(20,40,30,.25)">{{ r.desc }}</span></span>
+<span style="font-size: 11px; color: #56625b">[Composer]</span>
 <span style="font-size: 12px; color: #56625b">[Lot]</span>
 <span style="display: flex; gap: 4px; flex-wrap: wrap">
 <sc-for list="{{ r.flags }}" as="f" hint-placeholder-count="1"><span style="{{ f.style }}">{{ f.label }}</span></sc-for>

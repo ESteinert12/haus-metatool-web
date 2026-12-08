@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HAUS — Composer Portal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#1f1a24}
+a{color:#7a2258}a:hover{color:#4d1437}
+input,select,textarea,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #f8f3ef; display: flex; flex-direction: column; position: relative">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 24px; background: linear-gradient(120deg,#7a2258 0%,#b8506f 55%,#e2946b 120%); color: #fff">
+<b style="font-family: 'Playfair Display',serif; font-size: 20px">HAUS</b>
+<span style="font-size: 13px; opacity: .9">Composer Portal</span>
+<nav aria-label="Portal" style="display: flex; gap: 4px; flex-wrap: wrap; margin-left: 12px">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+<button type="button" onClick="{{ n.go }}" aria-current="{{ n.current }}" style="{{ n.style }}">{{ n.label }}<sc-if value="{{ n.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; background: #fff; color: #7a2258; border-radius: 999px; padding: 0 7px; font-size: 11px; font-weight: 800">{{ n.badge }}</span></sc-if></button>
+</sc-for>
+</nav>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px">
+<span>[Composer name]</span>
+<button type="button" onClick="{{ signOut }}" style="font-weight: 600; font-size: 13px; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); color: #fff; cursor: pointer">Sign out</button>
+</span>
+</header>
+
+<sc-if value="{{ atHome }}" hint-placeholder-val="{{ true }}">
+<main style="padding: 28px; display: flex; flex-direction: column; gap: 18px; max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div><h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 30px">Hi [first name]</h1><p style="margin: 4px 0 0; font-size: 14px; color: #6a6070">{{ homeLine }}</p></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4">
+<button type="button" onClick="{{ t.go }}" style="{{ t.style }}"><span style="display: flex; align-items: center"><b style="font-family: 'Playfair Display',serif; font-size: 20px; flex: 1; text-align: left">{{ t.name }}</b><span style="font-size: 11px; font-weight: 800; background: rgba(0,0,0,.22); padding: 2px 9px; border-radius: 999px">{{ t.n }}</span></span><span style="font-size: 13px; line-height: 1.45; text-align: left">{{ t.blurb }}</span></button>
+</sc-for>
+</div>
+<section style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 14px; padding: 18px">
+<h2 style="margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #6a6070">Due soon</h2>
+<sc-for list="{{ dueSoon }}" as="d" hint-placeholder-count="3">
+<button type="button" onClick="{{ d.open }}" style="display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 0; border: 0; border-bottom: 1px solid rgba(60,20,40,.08); background: none; cursor: pointer; text-align: left; font-size: 14px">
+<b style="flex: 1">{{ d.title }}</b><span style="{{ d.chip }}">{{ d.status }}</span><span style="font-size: 12px; color: #6a6070; width: 110px; text-align: right">Due [date]</span>
+</button>
+</sc-for>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ atWork }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<nav aria-label="Assignments" style="flex: 1 1 280px; max-width: 320px; background: #fff; border-right: 1px solid rgba(60,20,40,.12); display: flex; flex-direction: column">
+<div style="display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid rgba(60,20,40,.1); flex-wrap: wrap">
+<sc-for list="{{ workTabs }}" as="w" hint-placeholder-count="3"><button type="button" onClick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="{{ w.style }}">{{ w.label }}</button></sc-for>
+</div>
+<sc-for list="{{ assigns }}" as="a" hint-placeholder-count="5">
+<button type="button" onClick="{{ a.pick }}" style="{{ a.style }}">
+<span style="display: flex; gap: 8px; align-items: center"><b style="flex: 1; font-size: 14px">{{ a.title }}</b><span style="{{ a.chip }}">{{ a.status }}</span></span>
+<span style="display: block; font-size: 12px; color: #6a6070; margin-top: 3px">[Client / project] · due [date]</span>
+</button>
+</sc-for>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+<div style="flex: 1 1 300px"><div style="font-size: 12px; font-weight: 700; color: #7a2258">[Client / project] · due [date]</div><h2 style="margin: 2px 0 0; font-family: 'Playfair Display',serif; font-size: 28px">{{ cur.title }}</h2></div>
+<button type="button" onClick="{{ deliver }}" aria-disabled="{{ cantDeliver }}" style="{{ deliverStyle }}">{{ deliverLabel }}</button>
+</div>
+<ol aria-label="Assignment progress" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4"><li style="{{ s.style }}"><b style="display: block; font-size: 13px">{{ s.mark }} {{ s.label }}</b><span style="font-size: 12px; opacity: .85">{{ s.sub }}</span></li></sc-for>
+</ol>
+<sc-if value="{{ hasNote }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #fdecd9; border: 1px solid #d6854f; border-radius: 10px; padding: 12px 14px; font-size: 14px"><b>Notes from HAUS:</b> [what to change before it can be approved]</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<section style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #6a6070">The brief</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.6">[What the client is looking for — mood, references, length, instrumentation.]</p>
+<div style="font-size: 13px; color: #6a6070"><b style="color: #1f1a24">Reference tracks:</b> [Ref 1] · [Ref 2]</div>
+<div style="font-size: 13px; color: #6a6070"><b style="color: #1f1a24">Key / tempo:</b> [Key] · [BPM]</div>
+</section>
+<section style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #6a6070">What to deliver</h3>
+<sc-for list="{{ files }}" as="f" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(60,20,40,.08); font-size: 14px">
+<span style="{{ f.dot }}" aria-hidden="true"></span><span style="flex: 1"><b>{{ f.label }}</b><span style="display: block; font-size: 12px; color: #6a6070">{{ f.state }}</span></span>
+<button type="button" onClick="{{ f.toggle }}" style="font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(60,20,40,.2); background: #fff; cursor: pointer">{{ f.btn }}</button>
+</div>
+</sc-for>
+<span style="font-size: 12px; color: #6a6070">Name files any way you like — HAUS renames them at intake.</span>
+</section>
+</div>
+</main>
+</div>
+</sc-if>
+
+<sc-if value="{{ atMusic }}" hint-placeholder-val="{{ false }}">
+<main style="padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px"><h1 style="margin: 0; flex: 1; font-family: 'Playfair Display',serif; font-size: 28px">My music</h1>
+<label for="mq" style="display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid rgba(60,20,40,.2); border-radius: 10px; padding: 0 12px; min-height: 42px; min-width: 300px"><span style="font-size: 12px; font-weight: 700; color: #6a6070">Find</span><input id="mq" type="text" placeholder="Title…" style="flex: 1; border: 0; outline: none; font-size: 14px"></label></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px">[#]</b><span style="font-size: 12px; color: #6a6070">Titles in the HAUS catalog</span></div>
+<div style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px">[#]</b><span style="font-size: 12px; color: #6a6070">Placements found on cue sheets</span></div>
+<div style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px">[#]</b><span style="font-size: 12px; color: #6a6070">Registered with your PRO</span></div>
+</div>
+<div style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 12px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 44px minmax(0, 2fr) 110px minmax(0, 1fr) 110px 110px; gap: 10px; padding: 9px 14px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6a6070; border-bottom: 1px solid rgba(60,20,40,.12)"><span></span><span>Title</span><span>Your split</span><span>Lot / album</span><span>Registered</span><span>Placements</span></div>
+<sc-for list="{{ titles }}" as="r" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 44px minmax(0, 2fr) 110px minmax(0, 1fr) 110px 110px; gap: 10px; align-items: center; padding: 9px 14px; font-size: 13px; border-bottom: 1px solid rgba(60,20,40,.08)">
+<button type="button" onClick="{{ r.play }}" aria-label="{{ r.label }}" style="width: 32px; height: 32px; border-radius: 50%; border: 0; background: #7a2258; color: #fff; cursor: pointer; font-size: 11px">{{ r.icon }}</button>
+<b>[Track title]</b><span>[50%]</span><span style="color: #6a6070">[Lot]</span><span style="{{ r.regStyle }}">{{ r.reg }}</span><span>{{ r.uses }}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 12px; color: #6a6070">Earnings aren't shown here yet — HAUS hasn't decided what composers should see.</p>
+</main>
+</sc-if>
+
+<sc-if value="{{ atInbox }}" hint-placeholder-val="{{ false }}">
+<main style="padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; max-width: 900px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; align-items: center; gap: 12px"><h1 style="margin: 0; flex: 1; font-family: 'Playfair Display',serif; font-size: 28px">Notifications</h1><button type="button" onClick="{{ readAll }}" style="font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(60,20,40,.2); background: #fff; cursor: pointer">Mark all read</button></div>
+<sc-if value="{{ noNotes }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px; text-align: center; font-size: 14px; color: #6a6070">Nothing new.</div></sc-if>
+<sc-for list="{{ notes }}" as="n" hint-placeholder-count="3">
+<button type="button" onClick="{{ n.open }}" style="{{ n.style }}"><b style="display: block; font-size: 14px">{{ n.title }}</b><span style="font-size: 12px; color: #6a6070">{{ n.sub }}</span></button>
+</sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{ atAccount }}" hint-placeholder-val="{{ false }}">
+<main style="padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; max-width: 640px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 28px">Account</h1>
+<section style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<span><b>[Composer name]</b> · [email]</span><span style="color: #6a6070">PRO: [ASCAP / BMI / SESAC] · IPI [#] — ask HAUS to change these</span>
+</section>
+<section style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #6a6070">Change password</h2>
+<label style="font-size: 12px; font-weight: 700; color: #6a6070">Current password<input type="password" autocomplete="current-password" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(60,20,40,.2)"></label>
+<label style="font-size: 12px; font-weight: 700; color: #6a6070">New password<input type="password" autocomplete="new-password" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(60,20,40,.2)"></label>
+<button type="button" onClick="{{ changePw }}" style="align-self: flex-start; font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 0; background: #7a2258; color: #fff; cursor: pointer">Update password</button>
+</section>
+<section style="background: #fff; border: 1px solid rgba(60,20,40,.12); border-radius: 14px; padding: 18px">
+<label style="display: flex; align-items: center; gap: 12px; font-size: 14px; cursor: pointer"><span style="flex: 1"><b style="display: block">Dyslexia-friendly font</b><span style="font-size: 12px; color: #6a6070">Same setting as the HAUS app.</span></span><input type="checkbox" onChange="{{ toggleDys }}" checked="{{ dys }}" style="width: 22px; height: 22px"></label>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #1f1a24; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 380px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { view: 'home', sel: 0, wt: 'open', playing: null, dys: false, toast: '',
+assigns: [
+{ title: '[Assignment A]', stage: 1, files: [true, false, false, false], note: false },
+{ title: '[Assignment B]', stage: 0, files: [false, false, false, false], note: false },
+{ title: '[Assignment C]', stage: 1, files: [true, true, false, true], note: true },
+{ title: '[Assignment D]', stage: 3, files: [true, true, true, true], note: false }
+],
+notes: [{ t: 'New assignment: [Assignment B]', s: 'Due [date] · open the brief', go: 1, read: false }, { t: 'Changes requested on [Assignment C]', s: 'HAUS left notes', go: 2, read: false }, { t: '[Track title] was used in [Show]', s: 'Found on a cue sheet', go: -1, read: true }]
+};
+}
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
+renderVals() {
+const S = this.state;
+const STAGE = ['Assigned', 'In progress', 'Delivered', 'Approved'];
+const SUB = ['Read the brief', 'Upload your files', 'HAUS is reviewing', 'Done — thank you'];
+const chipC = [['#efe7f6', '#4a2a6b'], ['#fdecd9', '#8a5418'], ['#e3eef7', '#1c4767'], ['#dcf2e6', '#166b47']];
+const chip = st => `font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: ${chipC[st][0]}; color: ${chipC[st][1]}`;
+const putA = (i, patch) => this.setState({ assigns: S.assigns.map((a, k) => k === i ? Object.assign({}, a, patch) : a) });
+const unread = S.notes.filter(n => !n.read).length;
+const openCount = S.assigns.filter(a => a.stage < 3).length;
+const go = v => () => this.setState({ view: v });
+const nav = [['home', 'Home', 0], ['work', 'Assignments', openCount], ['music', 'My music', 0], ['inbox', 'Notifications', unread], ['account', 'Account', 0]].map(([v, label, b]) => ({ label, badge: b, hasBadge: b > 0, go: go(v), current: S.view === v ? 'page' : 'false',
+style: 'border: 0; cursor: pointer; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 8px; color: #fff; ' + (S.view === v ? 'font-weight: 800; background: rgba(255,255,255,.24)' : 'font-weight: 600; background: transparent') }));
+const tg = (a, b, c) => `border: 0; cursor: pointer; color: #fff; border-radius: 14px; padding: 18px; min-height: 130px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 18px rgba(60,20,40,.16); background: linear-gradient(130deg,${a},${b} 60%,${c} 125%)`;
+const tiles = [
+{ name: 'Assignments', blurb: 'Briefs from HAUS and what to deliver.', n: `${openCount} open`, go: go('work'), style: tg('#7a2258', '#b8506f', '#e2946b') },
+{ name: 'Deliver files', blurb: 'Upload mixes, stems and source files.', n: 'Upload', go: () => this.setState({ view: 'work', sel: S.assigns.findIndex(a => a.stage === 1) }), style: tg('#5a2a7a', '#8a4fb0', '#e2946b') },
+{ name: 'My music', blurb: 'Your titles, splits, registrations and placements.', n: '[#] titles', go: go('music'), style: tg('#1f8f5f', '#3a9e86', '#e2946b') },
+{ name: 'Notifications', blurb: 'New briefs, requested changes, placements.', n: `${unread} new`, go: go('inbox'), style: tg('#4a3a6b', '#7a2258', '#b8506f') }
+];
+const dueSoon = S.assigns.map((a, i) => ({ a, i })).filter(x => x.a.stage < 3).map(({ a, i }) => ({ title: a.title, status: a.note ? 'Changes requested' : STAGE[a.stage], chip: chip(a.note ? 1 : a.stage), open: () => this.setState({ view: 'work', sel: i }) }));
+const inWt = a => S.wt === 'open' ? a.stage < 2 : S.wt === 'review' ? a.stage === 2 : a.stage === 3;
+const workTabs = [['open', 'To do'], ['review', 'With HAUS'], ['done', 'Approved']].map(([k, label]) => ({ label: `${label} ${S.assigns.filter(a => (k === 'open' ? a.stage < 2 : k === 'review' ? a.stage === 2 : a.stage === 3)).length}`, on: S.wt === k, pick: () => { const f = S.assigns.findIndex(a => (k === 'open' ? a.stage < 2 : k === 'review' ? a.stage === 2 : a.stage === 3)); this.setState({ wt: k, sel: f < 0 ? S.sel : f }); },
+style: 'font-size: 12px; min-height: 32px; padding: 0 10px; border-radius: 999px; cursor: pointer; ' + (S.wt === k ? 'font-weight: 700; border: 0; background: #7a2258; color: #fff' : 'font-weight: 600; border: 1px solid rgba(60,20,40,.2); background: #fff; color: #1f1a24') }));
+const assigns = S.assigns.map((a, i) => ({ a, i })).filter(x => inWt(x.a)).map(({ a, i }) => ({ title: a.title, status: a.note ? 'Changes' : STAGE[a.stage], chip: chip(a.note ? 1 : a.stage), pick: () => this.setState({ sel: i }),
+style: 'border: 0; border-left: 4px solid ' + (i === S.sel ? '#7a2258; background: #f6eaf1' : 'transparent; background: #fff') + '; border-bottom: 1px solid rgba(60,20,40,.08); text-align: left; padding: 12px 16px; cursor: pointer; display: block; width: 100%' }));
+const A = S.assigns[Math.max(0, S.sel)] || S.assigns[0];
+const ai = S.assigns.indexOf(A);
+const fileNames = ['Full mix (WAV)', 'Alternate mixes', 'Stems', 'Session / source files'];
+const required = [true, false, true, false];
+const files = fileNames.map((label, k) => { const has = A.files[k]; return { label: label + (required[k] ? '' : ' · optional'), state: has ? '✓ Uploaded [file name]' : required[k] ? 'Needed' : 'Not uploaded',
+dot: `width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: ${has ? '#1f8f5f' : required[k] ? '#c6512f' : '#c9c0cc'}`, btn: has ? 'Replace' : 'Upload',
+toggle: () => { if (A.stage >= 2) return this.say('Already delivered — HAUS will ask if anything needs changing'); const f = A.files.slice(); f[k] = true; putA(ai, { files: f, stage: Math.max(1, A.stage) }); this.say(`${label} uploaded`); } }; });
+const ready = required.every((r, k) => !r || A.files[k]) && A.stage < 2;
+const steps = STAGE.map((label, i) => ({ label, sub: SUB[i], mark: i < A.stage ? '✓' : i === A.stage ? '●' : '○',
+style: 'border-radius: 10px; padding: 10px 12px; ' + (i < A.stage ? 'background: #dcf2e6; color: #166b47' : i === A.stage ? 'background: #7a2258; color: #fff' : 'background: #fff; color: #6a6070; border: 1px dashed rgba(60,20,40,.25)') }));
+const notes = S.notes.map((n, i) => ({ title: n.t, sub: n.s, open: () => { const ns = S.notes.map((x, k) => k === i ? Object.assign({}, x, { read: true }) : x); this.setState(n.go >= 0 ? { notes: ns, view: 'work', sel: n.go } : { notes: ns, view: 'music' }); },
+style: 'text-align: left; cursor: pointer; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(60,20,40,.12); background: ' + (n.read ? '#fff' : '#f6eaf1') + '; border-left: 4px solid ' + (n.read ? 'transparent' : '#7a2258') }));
+const regs = ['✓ ASCAP', '✓ BMI', 'Pending', '✓ ASCAP', 'Pending', '✓ SESAC'];
+const titles = regs.map((reg, i) => ({ reg, uses: i % 3 === 0 ? '[#] shows' : '—', regStyle: 'font-size: 12px; font-weight: 700; color: ' + (reg === 'Pending' ? '#8a5418' : '#166b47'),
+play: () => this.setState({ playing: S.playing === i ? null : i }), icon: S.playing === i ? '❚❚' : '▶', label: S.playing === i ? 'Pause' : 'Play' }));
+return {
+nav, atHome: S.view === 'home', atWork: S.view === 'work', atMusic: S.view === 'music', atInbox: S.view === 'inbox', atAccount: S.view === 'account',
+homeLine: `${openCount} assignments open · ${unread} new notifications`, tiles, dueSoon,
+workTabs, assigns, cur: { title: A.title }, steps, files, hasNote: A.note && A.stage < 2,
+cantDeliver: !ready,
+deliverLabel: A.stage >= 2 ? (A.stage === 3 ? 'Approved ✓' : 'Delivered — with HAUS') : 'Deliver to HAUS',
+deliverStyle: 'font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; color: #fff; cursor: ' + (ready ? 'pointer; background: linear-gradient(135deg,#7a2258,#e2946b)' : 'not-allowed; background: #b3a8b8'),
+deliver: () => ready ? (putA(ai, { stage: 2, note: false }), this.say('Delivered — HAUS has been notified')) : this.say(A.stage >= 2 ? 'Already delivered' : 'Upload the full mix and stems first'),
+titles, notes, noNotes: notes.length === 0,
+readAll: () => this.setState({ notes: S.notes.map(n => Object.assign({}, n, { read: true })) }),
+changePw: () => this.say('Password updated'), signOut: () => this.say('Signed out'),
+dys: S.dys, toggleDys: () => this.setState({ dys: !S.dys }),
+hasToast: !!S.toast, toast: S.toast
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# ATMOSPHERE UI mockups (2026-12-02)
+# ATMOSPHERE UI mockups (2026-12-02, updated 2026-12-08)
 
 Clickable design mockups from Kyle's "ATMOSPHERE UI" design canvas.
 **Design only — none of these screens are in index.html yet.** See
@@ -21,3 +21,5 @@ Clickable design mockups from Kyle's "ATMOSPHERE UI" design canvas.
 | Cue Sheets (shows → episodes → lanes) | screenshots/CueSheets.png | src/CueSheets.dc.html |
 | Royalties by PRO (admin) | screenshots/Royalties.png | src/Royalties.dc.html |
 | Client portal music library | screenshots/ClientLibrary.png | src/ClientLibrary.dc.html |
+| Composer portal (writer portal redo, producer.html) | screenshots/ComposerPortal.png | src/ComposerPortal.dc.html |
+| Guest catalog (public, guest.html) | screenshots/Guest.png | src/Guest.dc.html |

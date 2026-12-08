@@ -63,14 +63,14 @@ a{color:#fff}a:hover{color:#fff}
 <div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
 <main style="flex: 999 1 560px; min-width: 0; padding: 16px 24px">
 <div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(10,40,30,.08)">
-<div style="display: grid; grid-template-columns: 44px minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1.4fr) 70px; gap: 12px; padding: 10px 16px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,40,30,.12)">
-<span></span><span>Title</span><span>Composer</span><span>Genre · Mood</span><span>Key</span>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 2fr) minmax(0, 3fr) minmax(0, 1.3fr) 70px; gap: 12px; padding: 10px 16px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,40,30,.12)">
+<span></span><span>Title</span><span>Description</span><span>Genre · Mood</span><span>Key</span>
 </div>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
 <div onClick="{{ r.pick }}" style="{{ r.style }}">
 <button type="button" onClick="{{ r.play }}" aria-label="{{ r.label }}" style="width: 32px; height: 32px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#3b3fa0,#1596a9); color: #fff; font-size: 11px; cursor: pointer">{{ r.icon }}</button>
-<span style="min-width: 0"><button type="button" onClick="{{ r.pick }}" style="all: unset; cursor: pointer; display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Track title]</button><span style="display: block; font-size: 12px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Short description]</span></span>
-<span style="font-size: 13px">[Composer]</span>
+<span style="min-width: 0"><button type="button" onClick="{{ r.pick }}" style="all: unset; cursor: pointer; display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Track title]</button><span style="display: block; font-size: 11px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Composer]</span></span>
+<span style="font-size: 14px; line-height: 1.4; color: #33403a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">[Short description]</span>
 <span style="font-size: 13px; color: #56625b">[Genre] · [Mood]</span>
 <span style="font-size: 12px; font-weight: 700; color: #2c2f7a">[Key]</span>
 </div>
@@ -82,14 +82,14 @@ a{color:#fff}a:hover{color:#fff}
 <div>
 <div style="font-size: 11px; font-weight: 700; color: #0a6b65; letter-spacing: .06em">[Track ID]</div>
 <h2 style="margin: 2px 0 2px; font-family: 'Playfair Display',serif; font-size: 24px; color: #0f201a">[Track title]</h2>
-<div style="font-size: 13px; color: #56625b">[Composer] · [Album]</div>
+<div style="font-size: 11px; color: #56625b">[Composer] · [Album]</div>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; background: #efe9de; border-radius: 10px; padding: 10px">
 <button type="button" onClick="{{ mainPlay }}" aria-label="{{ mainLabel }}" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#3b3fa0,#e8714f); color: #fff; cursor: pointer">{{ mainIcon }}</button>
 <div style="flex: 1; height: 28px; border-radius: 6px; background: repeating-linear-gradient(90deg,#9aa6c9 0 3px,transparent 3px 6px)"></div>
 <span style="font-size: 12px; color: #56625b">{{ mainTime }}</span>
 </div>
-<p style="margin: 0; font-size: 13px; line-height: 1.55; color: #33403a">[Description]</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #33403a">[Description]</p>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; font-size: 13px">
 <span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Genre</span>[Genre]</span>
 <span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase; letter-spacing: .05em">Mood</span>[Mood]</span>
@@ -122,7 +122,7 @@ componentWillUnmount() { clearTimeout(this.t); }
 say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
 renderVals() {
 const S = this.state;
-const base = 'display: grid; grid-template-columns: 44px minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1.4fr) 70px; gap: 12px; align-items: center; padding: 10px 16px; min-height: 56px; cursor: pointer; border-bottom: 1px solid rgba(20,40,30,.08); border-left: 3px solid ';
+const base = 'display: grid; grid-template-columns: 44px minmax(0, 2fr) minmax(0, 3fr) minmax(0, 1.3fr) 70px; gap: 12px; align-items: center; padding: 10px 16px; min-height: 56px; cursor: pointer; border-bottom: 1px solid rgba(20,40,30,.08); border-left: 3px solid ';
 const rows = Array.from({ length: 9 }, (_, i) => ({ pick: () => this.setState({ sel: i }),
 play: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ playing: S.playing === i ? null : i, sel: i }); },
 icon: S.playing === i ? '❚❚' : '▶', label: S.playing === i ? 'Pause' : 'Play',
