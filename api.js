@@ -256,6 +256,8 @@ const PUBLIC_ROUTES = [
 // bucket mutations, and config the whole team shares. Admin only.
 const ADMIN_ROUTES = [
   'POST /pg/query',
+  'GET /show-codes',
+  'POST /show-codes',
   'POST /shell/exec',
   'POST /applescript',
   'POST /fs/write-file',
