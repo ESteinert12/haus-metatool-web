@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATMOSPHERE — Cue Sheets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#fff}a:hover{color:#fff}
+input,select,textarea,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #f7f1e3; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #6d3b33; display: flex; align-items: center; padding: 0 16px 0 76px; gap: 8px; color: #fff; font-size: 12px">
+<a href="Home8.dc.html" style="text-decoration: none; font-weight: 600">← Today</a>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">Cue Sheets</span>
+<span style="margin-left: auto; color: rgba(255,255,255,0.75)">● DB Online</span>
+<span>Kyle</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; background: linear-gradient(120deg,#e8714f 0%,#f3a878 55%,#13a883 120%); color: #fff">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px; text-shadow: 0 1px 3px rgba(0,0,0,.18)">Cue Sheets</h1>
+<span style="margin-left: auto; display: flex; gap: 8px">
+<button type="button" onClick="{{ importSheet }}" style="font-weight: 700; font-size: 13px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #fff; color: #6d3b33; cursor: pointer">Import cue sheet</button>
+<button type="button" onClick="{{ importFolder }}" style="font-weight: 700; font-size: 13px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.7); background: rgba(255,255,255,.18); color: #fff; cursor: pointer">Import folder</button>
+</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<nav aria-label="Shows" style="flex: 1 1 260px; max-width: 300px; color: #fff; display: flex; flex-direction: column; background: linear-gradient(180deg,rgba(8,20,16,.35),rgba(8,20,16,.6) 60%,rgba(8,20,16,.75)),linear-gradient(170deg,#e8714f,#f3a878 48%,#13a883)">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.14)">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; flex: 1">Shows</span>
+<button type="button" onClick="{{ openNewShow }}" style="font-weight: 700; font-size: 12px; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); color: #fff; cursor: pointer">+ New show</button>
+</div>
+<sc-for list="{{ shows }}" as="s" hint-placeholder-count="5">
+<button type="button" onClick="{{ s.pick }}" style="{{ s.style }}">
+<b style="display: block; font-size: 13px">{{ s.name }}</b>
+<span style="display: flex; gap: 6px; align-items: center; font-size: 11px; opacity: .85; margin-top: 3px">{{ s.meta }}<sc-if value="{{ s.hasNeeds }}" hint-placeholder-val="{{ false }}"><span style="background: #c6512f; border-radius: 999px; padding: 1px 8px; font-weight: 700; opacity: 1">{{ s.needs }} need you</span></sc-if></span>
+</button>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 22px 28px; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{ atShow }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<div style="flex: 1 1 300px">
+<div style="font-size: 12px; font-weight: 700; color: #0c7a60">{{ show.sub }}</div>
+<h2 style="margin: 2px 0 0; font-family: 'Playfair Display',serif; font-size: 30px; color: #0f201a">{{ show.name }}</h2>
+<div style="font-size: 12px; color: #56625b; margin-top: 4px">Also matches: {{ show.aliases }}</div>
+</div>
+<span style="display: flex; gap: 8px">
+<button type="button" onClick="{{ openNewEp }}" style="font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 0; background: linear-gradient(135deg,#e8714f,#13a883); color: #fff; cursor: pointer">+ New episode</button>
+<button type="button" onClick="{{ openEdit }}" style="font-weight: 600; font-size: 14px; min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Edit show</button>
+</span>
+</div>
+<sc-if value="{{ noEps }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px dashed rgba(20,40,30,.3); border-radius: 14px; padding: 28px; text-align: center; font-size: 14px; color: #56625b; background: #fffdf8">No episodes yet. Add one by hand, or import a cue sheet for this show.</div>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px">
+<sc-for list="{{ eps }}" as="e" hint-placeholder-count="4">
+<button type="button" onClick="{{ e.open }}" style="text-align: left; cursor: pointer; border-radius: 14px; padding: 16px; background: #fffdf8; border: 1px solid rgba(20,40,30,.12); box-shadow: 0 1px 2px rgba(10,40,30,.08); display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 16px; color: #0f201a">{{ e.title }}</b><span style="font-size: 11px; color: #56625b">{{ e.code }}</span></span>
+<span style="{{ e.ring }}"><span style="width: 36px; height: 36px; border-radius: 50%; background: #fffdf8; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #0f201a">{{ e.pct }}</span></span>
+</span>
+<span style="display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: rgba(20,40,30,.1)"><span style="{{ e.barN }}"></span><span style="{{ e.barS }}"></span><span style="{{ e.barC }}"></span></span>
+<span style="font-size: 11px; font-weight: 700; color: #56625b">{{ e.foot }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ atEpisode }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; color: #56625b"><button type="button" onClick="{{ backToShow }}" style="border: 0; background: none; padding: 0; color: #0c7a60; font-weight: 700; cursor: pointer">← {{ show.name }}</button></div>
+<div>
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 28px; color: #0f201a">{{ ep.title }}</h2>
+<div style="font-size: 12px; color: #56625b; margin-top: 2px">{{ ep.code }} · {{ ep.source }}</div>
+</div>
+<sc-for list="{{ lanes }}" as="l" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="{{ l.head }}"><h3 style="margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800">{{ l.name }}</h3><span style="{{ l.count }}">{{ l.n }}</span></div>
+<sc-if value="{{ l.empty }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #56625b; padding: 6px 2px">Nothing here.</div></sc-if>
+<sc-for list="{{ l.cues }}" as="c" hint-placeholder-count="2">
+<div style="{{ c.style }}">
+<span><b style="display: block; font-size: 13px; color: #0f201a">[Cue title]</b><span style="font-size: 11px; color: #56625b">[Usage] · [0:00]</span></span>
+<span><span style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #56625b">On the sheet</span><span style="font-size: 12px">[Writer 50%] · [Writer 50%]</span></span>
+<span><span style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #56625b">In our catalog</span><span style="font-size: 12px">{{ c.match }}</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start">
+<sc-if value="{{ c.canConfirm }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ c.confirm }}" style="font-weight: 700; font-size: 12px; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">{{ c.confirmLabel }}</button></sc-if>
+<sc-if value="{{ c.canUndo }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ c.undo }}" style="font-weight: 600; font-size: 12px; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Undo</button></sc-if>
+</span>
+</div>
+</sc-for>
+</section>
+</sc-for>
+</sc-if>
+</main>
+</div>
+
+<sc-if value="{{ formOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="{{ formTitle }}" onKeyDown="{{ escForm }}" style="position: absolute; inset: 38px 0 0 0; z-index: 30; background: rgba(40,20,10,.35); display: flex; align-items: flex-start; justify-content: center; padding-top: 70px">
+<div style="width: 480px; max-width: 92%; background: #fffdf8; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.3); padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px">{{ formTitle }}</h2>
+<sc-if value="{{ isShowForm }}" hint-placeholder-val="{{ true }}">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Show name<input type="text" value="{{ f.name }}" onInput="{{ setName }}" autoFocus="{{ true }}" placeholder="e.g. [Show name]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<sc-if value="{{ nameClash }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 12px; font-weight: 700; color: #9c3e22">A show already goes by that name — saving will open it instead of making a copy.</div></sc-if>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Other names it goes by on cue sheets <span style="font-weight: 500">(comma-separated)</span><input type="text" value="{{ f.aliases }}" onInput="{{ setAliases }}" placeholder="[ALL CAPS NAME], [short name]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Show code<input type="text" value="{{ f.code }}" onInput="{{ setCode }}" placeholder="AP8" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Network<input type="text" placeholder="[Network]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Producer<input type="text" placeholder="[Producer]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+</div>
+</sc-if>
+<sc-if value="{{ isEpForm }}" hint-placeholder-val="{{ false }}">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Episode title<input type="text" value="{{ f.title }}" onInput="{{ setTitle }}" autoFocus="{{ true }}" placeholder="[Episode title]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Season / episode<input type="text" value="{{ f.code }}" onInput="{{ setCode }}" placeholder="S01E01" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Air date <span style="font-weight: 500">(optional)</span><input type="date" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+</div>
+<sc-if value="{{ epClash }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 12px; font-weight: 700; color: #9c3e22">This show already has that episode — saving will open it.</div></sc-if>
+<div style="font-size: 12px; color: #56625b">When a cue sheet for this episode is imported later, it fills in this episode instead of making a second one.</div>
+</sc-if>
+<sc-if value="{{ isEditForm }}" hint-placeholder-val="{{ false }}">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Show name<input type="text" value="{{ f.name }}" onInput="{{ setName }}" autoFocus="{{ true }}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 14px"></label>
+<div style="font-size: 12px; color: #56625b">Renaming keeps the old name as a match, so existing cue sheets stay linked.</div>
+<fieldset style="border: 0; margin: 0; padding: 0"><legend style="font-size: 12px; font-weight: 700; color: #56625b; margin-bottom: 6px">Merge another show into this one (its episodes and names move here)</legend>
+<span style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ mergeOpts }}" as="m" hint-placeholder-count="2"><button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="{{ m.style }}">{{ m.name }}</button></sc-for></span></fieldset>
+</sc-if>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<button type="button" onClick="{{ closeForm }}" style="font-weight: 600; font-size: 14px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Cancel</button>
+<button type="button" onClick="{{ saveForm }}" style="font-weight: 700; font-size: 14px; min-height: 42px; padding: 0 18px; border-radius: 10px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">{{ saveLabel }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 380px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+const cues = (n, s, c) => Array.from({ length: n + s + c }, (_, i) => i < n ? 'needs' : i < n + s ? 'sugg' : 'conf');
+this.state = {
+shows: [
+{ id: 1, name: '[Show A]', aliases: ['[SHOW A]'], code: 'SA1', eps: [{ title: '[Episode title]', code: 'S20E04', cues: cues(2, 1, 4) }, { title: '[Episode title]', code: 'S20E05', cues: cues(0, 2, 5) }, { title: '[Episode title]', code: 'S20E06', cues: cues(0, 0, 6) }] },
+{ id: 2, name: '[Show B]', aliases: ['[SHOW B]', '[Show B (US)]'], code: '', eps: [{ title: '[Episode title]', code: 'S03E01', cues: cues(3, 0, 1) }] },
+{ id: 3, name: '[Show C]', aliases: ['[SHOW C]'], code: 'SC', eps: [] }
+],
+sel: 0, ep: null, form: null, f: {}, toast: ''
+};
+}
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 3000); }
+renderVals() {
+const S = this.state, SH = S.shows[S.sel];
+const norm = t => String(t || '').trim().replace(/\s+/g, ' ').toUpperCase();
+const findShow = name => S.shows.findIndex(s => norm(s.name) === norm(name) || s.aliases.some(a => norm(a) === norm(name)));
+const tally = cs => ({ n: cs.filter(x => x === 'needs').length, s: cs.filter(x => x === 'sugg').length, c: cs.filter(x => x === 'conf').length, t: cs.length });
+const putShow = (i, patch) => this.setState({ shows: S.shows.map((s, k) => k === i ? Object.assign({}, s, patch) : s) });
+const shows = S.shows.map((s, i) => { const needs = s.eps.reduce((a, e) => a + tally(e.cues).n, 0); return {
+name: s.name, meta: `${s.eps.length} episode${s.eps.length === 1 ? '' : 's'}`, needs, hasNeeds: needs > 0,
+pick: () => this.setState({ sel: i, ep: null }),
+style: 'text-align: left; cursor: pointer; color: #fff; padding: 12px 16px; border: 0; border-bottom: 1px solid rgba(255,255,255,.1); border-left: 3px solid ' + (i === S.sel ? '#fff; background: rgba(255,255,255,.18)' : 'transparent; background: transparent') }; });
+const eps = SH.eps.map((e, k) => { const t = tally(e.cues); const pct = t.t ? Math.round(t.c / t.t * 100) : 0; const w = x => t.t ? (x / t.t * 100) : 0; return {
+title: e.title, code: e.code, pct: `${pct}%`,
+ring: `width: 50px; height: 50px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: conic-gradient(#13a883 ${pct}%, #f3a878 ${pct}% ${pct + w(t.s)}%, #e8714f ${pct + w(t.s)}% 100%)`,
+barN: `width: ${w(t.n)}%; background: #e8714f`, barS: `width: ${w(t.s)}%; background: #f3a878`, barC: `width: ${w(t.c)}%; background: #1bbf8e`,
+foot: t.t === 0 ? 'No cue sheet yet' : t.n ? `${t.n} need a decision` : t.s ? `${t.s} suggested matches to confirm` : 'All confirmed ✓',
+open: () => this.setState({ ep: k }) }; });
+// episode lanes
+const E = S.ep != null ? SH.eps[S.ep] : null;
+const setCue = (j, v) => { const ne = SH.eps.map((e, k) => k === S.ep ? Object.assign({}, e, { cues: e.cues.map((x, q) => q === j ? v : x) }) : e); putShow(S.sel, { eps: ne }); };
+const laneDef = [['needs', 'Needs a decision', '#e8714f', '#fbe2d7', '#c6512f'], ['sugg', 'Suggested match', '#f3a878', '#fdecd9', '#d6854f'], ['conf', 'Confirmed', '#1bbf8e', '#d7f3ea', '#0c7a60']];
+const lanes = E ? laneDef.map(([key, name, c, pale, deep]) => { const cues = E.cues.map((x, j) => ({ x, j })).filter(o => o.x === key).map(({ j }) => ({
+style: `display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 140px; gap: 14px; align-items: start; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(20,40,30,.12); border-left: 4px solid ${c}; background: ${key === 'conf' ? '#f1faf6' : 'linear-gradient(90deg,' + pale + ' 0%,#fffdf8 16%)'}`,
+match: key === 'needs' ? 'No match found — [search the catalog]' : '[Track title] · [SKU]',
+canConfirm: key !== 'conf', confirmLabel: key === 'needs' ? 'Pick a match' : 'Confirm', canUndo: key === 'conf',
+confirm: () => { setCue(j, key === 'needs' ? 'sugg' : 'conf'); this.say(key === 'needs' ? 'Match picked — confirm it to finish' : 'Confirmed'); },
+undo: () => setCue(j, 'sugg') })); return { name, n: cues.length, cues, empty: cues.length === 0,
+head: `display: flex; align-items: center; gap: 9px; border-left: 4px solid ${c}; padding-left: 9px; color: #0f201a`,
+count: `font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 9px; background: ${pale}; color: ${deep}` }; }) : [];
+// forms
+const F = S.f;
+const nameClash = S.form === 'show' && F.name && findShow(F.name) >= 0;
+const epClash = S.form === 'ep' && F.code && SH.eps.some(e => norm(e.code) === norm(F.code));
+const close = { form: null, f: {} };
+const save = () => {
+if (S.form === 'show') {
+if (!String(F.name || '').trim()) return this.say('Give the show a name');
+const hit = findShow(F.name);
+if (hit >= 0) return this.say(`${S.shows[hit].name} already exists — opened it`, Object.assign({ sel: hit, ep: null }, close));
+const aliases = [norm(F.name)].concat(String(F.aliases || '').split(',').map(a => a.trim()).filter(Boolean));
+const taken = aliases.filter(a => findShow(a) >= 0);
+const ns = S.shows.concat([{ id: Date.now(), name: F.name.trim(), aliases: aliases.filter(a => findShow(a) < 0), code: (F.code || '').toUpperCase(), eps: [] }]);
+return this.say(taken.length ? `Show created — skipped names another show already uses: ${taken.join(', ')}` : 'Show created', Object.assign({ shows: ns, sel: ns.length - 1, ep: null }, close));
+}
+if (S.form === 'ep') {
+if (!String(F.code || '').trim()) return this.say('Add the season / episode number');
+const hit = SH.eps.findIndex(e => norm(e.code) === norm(F.code));
+if (hit >= 0) return this.say('That episode already exists — opened it', Object.assign({ ep: hit }, close));
+putShow(S.sel, { eps: SH.eps.concat([{ title: (F.title || '').trim() || '[Untitled episode]', code: F.code.trim().toUpperCase(), cues: [] }]) });
+return this.say('Episode added', close);
+}
+if (S.form === 'edit') {
+const name = String(F.name || '').trim();
+const other = findShow(name);
+if (name && other >= 0 && other !== S.sel) return this.say('Another show already uses that name — merge it instead');
+let shows = S.shows.map((s, k) => k === S.sel ? Object.assign({}, s, { name: name || s.name, aliases: s.aliases.concat(norm(s.name) !== norm(name) && name ? [norm(name)] : []) }) : s);
+let sel = S.sel, msg = 'Show saved';
+if (F.merge) { const mi = shows.findIndex(s => String(s.id) === String(F.merge)); if (mi >= 0 && mi !== sel) { const m = shows[mi]; shows[sel] = Object.assign({}, shows[sel], { aliases: shows[sel].aliases.concat(m.aliases, [norm(m.name)]), eps: shows[sel].eps.concat(m.eps) }); shows = shows.filter((_, k) => k !== mi); if (mi < sel) sel -= 1; msg = `Merged ${m.name} into ${shows[sel].name}`; } }
+return this.say(msg, Object.assign({ shows, sel, ep: null }, close));
+}
+};
+const setF = k => e => this.setState({ f: Object.assign({}, F, { [k]: e.target.value }) });
+return {
+shows, show: { name: SH.name, sub: `${SH.eps.length} episodes${SH.code ? ' · code ' + SH.code : ''}`, aliases: SH.aliases.join(' · ') || '—' },
+atShow: S.ep == null, atEpisode: S.ep != null, eps, noEps: eps.length === 0,
+ep: E ? { title: E.title, code: E.code, source: E.cues.length ? 'from [cue sheet file]' : 'added by hand — no cue sheet yet' } : { title: '', code: '', source: '' },
+lanes, backToShow: () => this.setState({ ep: null }),
+openNewShow: () => this.setState({ form: 'show', f: {} }), openNewEp: () => this.setState({ form: 'ep', f: {} }), openEdit: () => this.setState({ form: 'edit', f: { name: SH.name } }),
+formOpen: !!S.form, isShowForm: S.form === 'show', isEpForm: S.form === 'ep', isEditForm: S.form === 'edit',
+formTitle: S.form === 'show' ? 'New show' : S.form === 'ep' ? `New episode of ${SH.name}` : `Edit ${SH.name}`,
+saveLabel: S.form === 'show' ? (nameClash ? 'Open existing show' : 'Create show') : S.form === 'ep' ? (epClash ? 'Open episode' : 'Add episode') : 'Save',
+f: { name: F.name || '', aliases: F.aliases || '', code: F.code || '', title: F.title || '' },
+setName: setF('name'), setAliases: setF('aliases'), setCode: setF('code'), setTitle: setF('title'),
+mergeOpts: S.shows.filter((_, k) => k !== S.sel).map(s => { const on = String(F.merge) === String(s.id); return { name: s.name, on,
+pick: () => this.setState({ f: Object.assign({}, F, { merge: on ? '' : String(s.id) }) }),
+style: 'font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 999px; cursor: pointer; ' + (on ? 'font-weight: 700; border: 0; background: #c6512f; color: #fff' : 'font-weight: 600; border: 1px solid rgba(20,40,30,.2); background: #fff; color: #14231d') }; }),
+nameClash: !!nameClash, epClash: !!epClash,
+closeForm: () => this.setState(close), escForm: e => { if (e.key === 'Escape') this.setState(close); }, saveForm: save,
+importSheet: () => this.say('Opens the file picker — new shows and episodes still get created from the sheet automatically'),
+importFolder: () => this.say('Opens the folder picker for a batch import'),
+hasToast: !!S.toast, toast: S.toast
+};
+}
+}
+</script>
+</body>
+</html>

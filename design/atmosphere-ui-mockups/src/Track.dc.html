@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATMOSPHERE — Track page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#3b3fa0}a:hover{color:#222a5c}
+</style>
+</helmet>
+<div style="min-height: 1400px; background: #f6f2ea; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #222a5c; display: flex; align-items: center; padding: 0 16px 0 76px; gap: 8px; color: #fff; font-size: 12px">
+<a href="Collection.dc.html" style="color: #fff; text-decoration: none; font-weight: 600">← The Collection</a>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">[Track title]</span>
+<span style="margin-left: auto; color: rgba(255,255,255,0.75)">● DB Online</span>
+<span>{{ who }}</span>
+</div>
+<header style="padding: 28px 32px; background: linear-gradient(120deg,#3b3fa0 0%,#1596a9 60%,#e8714f 120%); color: #fff; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end">
+<div style="flex: 1 1 420px; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .08em; opacity: .9">[SKU] · [Lot] · [Album / Production]</div>
+<h1 style="margin: 6px 0 6px; font-family: 'Playfair Display',serif; font-size: 40px; line-height: 1.1">[Track title]</h1>
+<div style="font-size: 15px; opacity: .95">[Composer] · [Genre] / [Genre 2] · [Key] · [Length]</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px">
+<span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.22)">[Mood 1]</span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.22)">[Mood 2]</span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.22)">[KSL]</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button onClick="{{ editMeta }}" type="button" style="font-family: inherit; font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #fff; color: #222a5c">Edit metadata</button>
+<button onClick="{{ addPl }}" type="button" style="font-family: inherit; font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); color: #fff">+ Add to playlist</button>
+</div>
+</header>
+<div style="padding: 20px 32px; background: #fffdf8; border-bottom: 1px solid rgba(20,40,30,.12); display: flex; align-items: center; gap: 14px">
+<button onClick="{{ play }}" type="button" aria-label="{{ playLabel }}" style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#3b3fa0,#e8714f); color: #fff; font-size: 16px; cursor: pointer">{{ playIcon }}</button>
+<div style="flex: 1; height: 40px; border-radius: 6px; background: repeating-linear-gradient(90deg,#9aa6c9 0 3px,transparent 3px 6px)"></div>
+<span style="font-size: 13px; color: #56625b">[0:00] / [Length]</span>
+</div>
+<main style="padding: 24px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<section style="grid-column: span 2; background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Description</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #33403a">[Description]</p>
+<div style="margin-top: 14px; font-size: 13px; color: #56625b"><b style="color: #14231d">Reminds me of:</b> [Film] · [Show] · [Album]</div>
+<div style="margin-top: 6px; font-size: 13px; color: #56625b"><b style="color: #14231d">Instruments / keywords:</b> [Keywords]</div>
+</section>
+
+<section style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Health</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span style="display: flex; justify-content: space-between"><span>Audio in B2</span><b style="color: #0a6b65">[✓ Found]</b></span>
+<span style="display: flex; justify-content: space-between"><span>Description</span><b style="color: #0a6b65">[✓]</b></span>
+<span style="display: flex; justify-content: space-between"><span>Genre / mood / KSL</span><b style="color: #9c7c22">[Missing KSL]</b></span>
+<span style="display: flex; justify-content: space-between"><span>Splits total 100%</span><b style="color: #0a6b65">[✓]</b></span>
+<span style="display: flex; justify-content: space-between"><span>FileMaker record</span><b style="color: #0a6b65">[✓ Linked]</b></span>
+</div>
+</section>
+
+<section style="grid-column: span 2; background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Versions &amp; files</h2>
+<div style="display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 90px; gap: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #56625b; padding-bottom: 6px; border-bottom: 1px solid rgba(20,40,30,.12)"><span></span><span>Version</span><span>Length</span><span>Format</span><span>B2</span></div>
+<sc-for list="{{ versions }}" as="v" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 90px; gap: 10px; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(20,40,30,.08)">
+<button onClick="{{ v.play }}" type="button" aria-label="{{ v.label }}" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: #e3e4f5; color: #2c2f7a; cursor: pointer">{{ v.icon }}</button>
+<b>{{ v.name }}</b><span>[0:00]</span><span>[WAV]</span><span style="color: #0a6b65; font-weight: 700">[✓]</span>
+</div>
+</sc-for>
+<div style="display: flex; gap: 14px; margin-top: 12px; font-size: 13px; font-weight: 600"><span style="color: #3b3fa0">Show in Finder</span><span style="color: #3b3fa0">FileMaker</span><span style="color: #3b3fa0">SoundMiner</span></div>
+</section>
+
+<section style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Writers &amp; splits</h2>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<span style="display: flex; justify-content: space-between"><span><b>[Composer]</b><br><span style="color: #56625b; font-size: 12px">[PRO] · IPI [#]</span></span><b>[50%]</b></span>
+<span style="display: flex; justify-content: space-between"><span><b>[Co-writer]</b><br><span style="color: #56625b; font-size: 12px">[PRO] · IPI [#]</span></span><b>[50%]</b></span>
+<span style="display: flex; justify-content: space-between; border-top: 1px solid rgba(20,40,30,.12); padding-top: 8px"><span><b>[Publisher]</b><br><span style="color: #56625b; font-size: 12px">[PRO]</span></span><b>[100%]</b></span>
+</div>
+</section>
+
+<section style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Registrations</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span style="display: flex; justify-content: space-between"><span>ASCAP</span><b>[Work # / date]</b></span>
+<span style="display: flex; justify-content: space-between"><span>BMI</span><b>[Work # / date]</b></span>
+<span style="display: flex; justify-content: space-between"><span>SESAC</span><b>[Not registered]</b></span>
+<span style="display: flex; justify-content: space-between"><span>EBR</span><b>[Sent / ack'd date]</b></span>
+<span style="display: flex; justify-content: space-between"><span>ISWC</span><b>[ISWC]</b></span>
+</div>
+</section>
+
+<section style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Where it lives</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span><span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #56625b">Lot</span>[Lot name] · shipped [date]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #56625b">Playlists</span>[Playlist] · [Playlist] · [Playlist]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #56625b">Pitched to</span>[Client] · [Client]</span>
+</div>
+</section>
+
+<section style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">History</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #33403a">
+<span>[Date] · Intake by [user]</span>
+<span>[Date] · Metadata finished by [user]</span>
+<span>[Date] · Added to lot [Lot]</span>
+<span>[Date] · Description edited by [user]</span>
+</div>
+</section>
+
+<sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}">
+<section style="grid-column: 1 / -1; background: #fffdf8; border: 2px solid #c6512f; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 20px">Royalties &amp; usage</h2>
+<span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #9c3e22">Admin only</span>
+<span style="margin-left: auto; font-size: 12px; color: #56625b">Through [last statement]</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+<span style="background: #efe9de; border-radius: 10px; padding: 12px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 22px">[$]</b><span style="font-size: 12px; color: #56625b">Lifetime</span></span>
+<span style="background: #efe9de; border-radius: 10px; padding: 12px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 22px">[$]</b><span style="font-size: 12px; color: #56625b">Last 12 months</span></span>
+<span style="background: #efe9de; border-radius: 10px; padding: 12px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 22px">[#]</b><span style="font-size: 12px; color: #56625b">Placements</span></span>
+<span style="background: #efe9de; border-radius: 10px; padding: 12px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 22px">[#]</b><span style="font-size: 12px; color: #56625b">Shows</span></span>
+<span style="background: #efe9de; border-radius: 10px; padding: 12px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 22px">[$]</b><span style="font-size: 12px; color: #56625b">Avg per use</span></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 320px">
+<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #56625b; margin-bottom: 8px">Earnings by statement period</div>
+<div style="height: 140px; display: flex; align-items: flex-end; gap: 6px; border-bottom: 1px solid rgba(20,40,30,.2)">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="8"><span style="{{ b.style }}"></span></sc-for>
+</div>
+<div style="font-size: 11px; color: #56625b; margin-top: 4px">[Shape only — real figures come from royalty lines]</div>
+</div>
+<div style="flex: 2 1 480px">
+<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #56625b; margin-bottom: 8px">Uses from cue sheets</div>
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) 90px minmax(0, 1fr) 70px 80px 80px; gap: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #56625b; padding-bottom: 6px; border-bottom: 1px solid rgba(20,40,30,.12)"><span>Show</span><span>Episode</span><span>Usage</span><span>Length</span><span>PRO</span><span>Paid</span></div>
+<sc-for list="{{ uses }}" as="u" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) 90px minmax(0, 1fr) 70px 80px 80px; gap: 10px; font-size: 13px; padding: 7px 0; border-bottom: 1px solid rgba(20,40,30,.08)"><b>[Show]</b><span>[S00E00]</span><span>[BI / BV / Theme]</span><span>[0:00]</span><span>[PRO]</span><span>[$]</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+</main>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 360px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"viewAs":{"editor":"enum","options":["admin","staff"],"default":"admin"},"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { playing: null, toast: '' }; }
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 2800); }
+renderVals() {
+const admin = (this.props.viewAs ?? 'admin') === 'admin';
+const P = this.state ? this.state.playing : null;
+const tog = k => () => this.setState({ playing: P === k ? null : k });
+const versions = ['Full mix', '60 sec', '30 sec', 'Underscore (no melody)', 'Stems'].map((name, i) => ({ name, play: tog('v' + i), icon: P === 'v' + i ? '❚❚' : '▶', label: (P === 'v' + i ? 'Pause ' : 'Play ') + name }));
+const bars = [30, 55, 40, 70, 45, 80, 60, 90].map(h => ({ style: `flex: 1; height: ${h}%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg,#1596a9,#3b3fa0)` }));
+return { play: tog('main'), playIcon: P === 'main' ? '❚❚' : '▶', playLabel: P === 'main' ? 'Pause' : 'Play',
+editMeta: () => this.say('Opens the metadata editor for this track'), addPl: () => this.say('Added to the playlist you\u2019re building'),
+hasToast: !!(this.state && this.state.toast), toast: this.state ? this.state.toast : '', admin, versions, bars, uses: [1, 2, 3, 4], who: admin ? 'Kyle (admin)' : 'Staff user' };
+}
+}
+</script>
+</body>
+</html>

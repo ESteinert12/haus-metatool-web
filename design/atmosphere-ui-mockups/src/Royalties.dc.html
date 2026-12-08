@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATMOSPHERE — Royalties</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#fff}a:hover{color:#fff}
+input,select,textarea,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #f7f1e3; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #5a2e22; display: flex; align-items: center; padding: 0 16px 0 76px; gap: 8px; color: #fff; font-size: 12px">
+<a href="Home8.dc.html" style="text-decoration: none; font-weight: 600">← Today</a>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">Royalties</span>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">{{ pro.name }}</span>
+<span style="margin-left: auto; font-size: 11px; font-weight: 800; letter-spacing: .06em; background: rgba(255,255,255,.18); padding: 3px 10px; border-radius: 999px">ADMIN ONLY</span>
+<span>Kyle</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; background: linear-gradient(120deg,#c6512f 0%,#e8a33d 55%,#0c7a60 120%); color: #fff">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px; text-shadow: 0 1px 3px rgba(0,0,0,.18)">Royalties</h1>
+<select aria-label="Period" style="margin-left: auto; min-height: 40px; border-radius: 10px; border: 0; padding: 0 10px; font-size: 14px"><option>Last 12 months</option><option>This year</option><option>All time</option></select>
+<button type="button" onClick="{{ importStmt }}" style="font-weight: 700; font-size: 13px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #fff; color: #5a2e22; cursor: pointer">Import statement</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<nav aria-label="PROs" style="flex: 1 1 240px; max-width: 280px; color: #fff; display: flex; flex-direction: column; background: linear-gradient(180deg,rgba(8,20,16,.35),rgba(8,20,16,.6) 60%,rgba(8,20,16,.78)),linear-gradient(170deg,#c6512f,#e8a33d 48%,#0c7a60)">
+<div style="padding: 12px 16px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,.14)">By PRO</div>
+<sc-for list="{{ pros }}" as="p" hint-placeholder-count="6">
+<button type="button" onClick="{{ p.pick }}" aria-current="{{ p.current }}" style="{{ p.style }}">
+<span style="display: flex; align-items: baseline; gap: 8px"><b style="font-size: 14px; flex: 1">{{ p.name }}</b><span style="font-size: 12px; font-weight: 700">{{ p.total }}</span></span>
+<span style="display: flex; gap: 6px; align-items: center; font-size: 11px; opacity: .9; margin-top: 3px">{{ p.meta }}<sc-if value="{{ p.hasUnmatched }}" hint-placeholder-val="{{ false }}"><span style="background: #c6512f; border-radius: 999px; padding: 1px 8px; font-weight: 700">{{ p.unmatched }} unmatched</span></sc-if></span>
+</button>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 22px 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="flex: 1 1 300px">
+<div style="font-size: 12px; font-weight: 700; color: #0c7a60">{{ pro.sub }}</div>
+<h2 style="margin: 2px 0 0; font-family: 'Playfair Display',serif; font-size: 32px; color: #0f201a">{{ pro.title }}</h2>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 14px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 24px; color: #0f201a">{{ s.v }}</b><span style="font-size: 12px; color: #56625b">{{ s.l }}</span></div>
+</sc-for>
+</div>
+
+<sc-if value="{{ isAll }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Share by PRO</h3>
+<sc-for list="{{ shares }}" as="h" hint-placeholder-count="5">
+<button type="button" onClick="{{ h.pick }}" style="display: grid; grid-template-columns: 90px minmax(0, 1fr) 80px; gap: 12px; align-items: center; border: 0; background: none; padding: 4px 0; cursor: pointer; text-align: left; font-size: 13px">
+<b>{{ h.name }}</b>
+<span style="height: 12px; border-radius: 999px; background: #efe6d2; overflow: hidden"><span style="{{ h.bar }}"></span></span>
+<span style="font-weight: 700; text-align: right">{{ h.pct }}</span>
+</button>
+</sc-for>
+<span style="font-size: 12px; color: #56625b">Bar lengths are placeholders until real statement totals are wired in.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ notAll }}" hint-placeholder-val="{{ true }}">
+<div role="tablist" aria-label="PRO sections" style="display: flex; gap: 4px; border-bottom: 1px solid rgba(20,40,30,.14)">
+<sc-for list="{{ panes }}" as="t" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ paneStatements }}" hint-placeholder-val="{{ true }}">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 110px minmax(0, 2fr) 110px 110px 130px; gap: 12px; padding: 9px 16px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,40,30,.12)"><span>Period</span><span>File</span><span>Format</span><span>Total</span><span>Matched</span></div>
+<sc-for list="{{ statements }}" as="st" hint-placeholder-count="4">
+<button type="button" onClick="{{ st.pick }}" style="{{ st.style }}">
+<b>{{ st.period }}</b><span style="color: #56625b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">[statement file]</span><span style="font-size: 12px; font-weight: 700; color: #56625b">{{ st.format }}</span><b>[$]</b>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 6px; border-radius: 999px; background: #efe6d2; overflow: hidden"><span style="{{ st.bar }}"></span></span><span style="font-size: 12px; font-weight: 700">{{ st.pct }}</span></span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ hasStmt }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fffdf8; border: 2px solid #e8a33d; border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<div style="flex: 1 1 280px"><b style="font-size: 15px">{{ stmt.period }} statement</b><span style="display: block; font-size: 12px; color: #56625b">[#] lines · statement says [$] · lines add up to [$]</span></div>
+<button type="button" onClick="{{ goUnmatched }}" style="font-weight: 700; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">Match its unmatched lines</button>
+<button type="button" onClick="{{ archive }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Archive statement</button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ paneUnmatched }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; overflow: hidden">
+<sc-if value="{{ noUnmatched }}" hint-placeholder-val="{{ false }}"><div style="padding: 20px; font-size: 14px; font-weight: 700; color: #0c7a60">✓ Every line on this PRO's statements is matched to a track.</div></sc-if>
+<sc-for list="{{ unmatched }}" as="u" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) 90px auto; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(20,40,30,.08); font-size: 13px">
+<span><b style="display: block">[Title as printed on the statement]</b><span style="font-size: 12px; color: #56625b">{{ u.extra }}</span></span>
+<span style="font-size: 12px">{{ u.suggest }}</span>
+<b>[$]</b>
+<span style="display: flex; gap: 6px"><button type="button" onClick="{{ u.accept }}" style="font-weight: 700; font-size: 12px; min-height: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: #0c7a60; color: #fff; cursor: pointer">{{ u.acceptLabel }}</button><button type="button" onClick="{{ u.skip }}" style="font-weight: 600; font-size: 12px; min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Not ours</button></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ paneTop }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 16px">
+<h3 style="margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Top tracks</h3>
+<sc-for list="{{ top }}" as="r" hint-placeholder-count="5"><div style="display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(20,40,30,.08); font-size: 13px"><b style="width: 18px; color: #56625b">{{ r.n }}</b><a href="Track.dc.html" style="flex: 1; color: #14231d; font-weight: 700">[Track title]</a><b>[$]</b></div></sc-for>
+</div>
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 16px">
+<h3 style="margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Top shows</h3>
+<sc-for list="{{ top }}" as="r" hint-placeholder-count="5"><div style="display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(20,40,30,.08); font-size: 13px"><b style="width: 18px; color: #56625b">{{ r.n }}</b><a href="CueSheets.dc.html" style="flex: 1; color: #14231d; font-weight: 700">[Show]</a><b>[$]</b></div></sc-for>
+</div>
+</div>
+</sc-if>
+</sc-if>
+</main>
+</div>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 380px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { pro: 'ASCAP', pane: 'statements', stmt: null, toast: '',
+unmatched: { ASCAP: [0, 1, 2], BMI: [0, 1], SESAC: [0], SOCAN: [], OTHER: [0] }, done: {} };
+}
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) { clearTimeout(this.t); this.setState(Object.assign({ toast: msg }, extra || {})); this.t = setTimeout(() => this.setState({ toast: '' }), 3000); }
+renderVals() {
+const S = this.state;
+// formats come from royalty_statements.format / sniffFormat; SOCAN and OTHER come in through saved format templates
+const P = {
+ALL: { name: 'All PROs', title: 'Every PRO', sub: 'Overview', formats: [] },
+ASCAP: { name: 'ASCAP', title: 'ASCAP', sub: 'Domestic and foreign statements', formats: ['ASCAP_DOM', 'ASCAP_FOR', 'ASCAP_FOR_LEGACY'], extra: 'Domestic vs foreign' },
+BMI: { name: 'BMI', title: 'BMI', sub: 'Writer and publisher lines reported separately', formats: ['BMI'], extra: 'Writer vs publisher' },
+SESAC: { name: 'SESAC', title: 'SESAC', sub: 'Statements', formats: ['SESAC', 'SESAC_LEGACY'], extra: 'Pure-SESAC works' },
+SOCAN: { name: 'SOCAN', title: 'SOCAN', sub: 'Canadian performances', formats: ['SOCAN'], extra: 'Countries' },
+OTHER: { name: 'Other', title: 'Other sources', sub: 'Mapped once with a saved format template', formats: ['Template'], extra: 'Templates' }
+};
+const order = ['ALL', 'ASCAP', 'BMI', 'SESAC', 'SOCAN', 'OTHER'];
+const unmatchedCount = k => k === 'ALL' ? ['ASCAP', 'BMI', 'SESAC', 'SOCAN', 'OTHER'].reduce((a, x) => a + S.unmatched[x].length, 0) : S.unmatched[k].length;
+const pros = order.map(k => ({ name: P[k].name, total: '[$]', meta: k === 'ALL' ? 'Overview' : '[#] statements', unmatched: unmatchedCount(k), hasUnmatched: unmatchedCount(k) > 0,
+current: S.pro === k ? 'page' : 'false',
+pick: () => this.setState({ pro: k, pane: 'statements', stmt: null }),
+style: 'text-align: left; cursor: pointer; color: #fff; padding: 12px 16px; border: 0; border-bottom: 1px solid rgba(255,255,255,.1); border-left: 3px solid ' + (S.pro === k ? '#fff; background: rgba(255,255,255,.18)' : 'transparent; background: transparent') + (k === 'ALL' ? '; border-bottom: 2px solid rgba(255,255,255,.25)' : '') }));
+const cur = P[S.pro];
+const stats = S.pro === 'ALL'
+? [{ v: '[$]', l: 'Last 12 months, all PROs' }, { v: '[$]', l: 'Lifetime' }, { v: '[#]', l: 'Statements imported' }, { v: String(unmatchedCount('ALL')), l: 'Lines still unmatched' }]
+: [{ v: '[$]', l: 'Last 12 months' }, { v: '[$]', l: 'Last statement · [period]' }, { v: '[$]', l: cur.extra }, { v: String(unmatchedCount(S.pro)), l: 'Lines still unmatched' }];
+const sharesW = { ASCAP: 42, BMI: 31, SESAC: 14, SOCAN: 8, OTHER: 5 };
+const shares = ['ASCAP', 'BMI', 'SESAC', 'SOCAN', 'OTHER'].map(k => ({ name: P[k].name, pct: '[%]', pick: () => this.setState({ pro: k, pane: 'statements', stmt: null }),
+bar: `display: block; height: 100%; width: ${sharesW[k]}%; background: linear-gradient(90deg,#c6512f,#e8a33d)` }));
+const panes = [['statements', 'Statements'], ['unmatched', `Unmatched lines (${unmatchedCount(S.pro === 'ALL' ? 'ASCAP' : S.pro)})`], ['top', 'Top tracks & shows']].map(([k, label]) => ({ label, on: S.pane === k, pick: () => this.setState({ pane: k }),
+style: 'border: 0; background: none; cursor: pointer; padding: 10px 14px; font-size: 14px; margin-bottom: -1px; ' + (S.pane === k ? 'font-weight: 700; color: #5a2e22; border-bottom: 3px solid #c6512f' : 'font-weight: 600; color: #56625b; border-bottom: 3px solid transparent') }));
+const periods = ['2026Q3', '2026Q2', '2026Q1', '2025Q4'];
+const mpct = [88, 97, 100, 100];
+const statements = (S.pro === 'ALL' ? [] : periods).map((period, i) => ({ period, format: cur.formats[i % cur.formats.length],
+pct: `${mpct[i]}%`, bar: `display: block; height: 100%; width: ${mpct[i]}%; background: ${mpct[i] === 100 ? '#0c7a60' : '#e8a33d'}`,
+pick: () => this.setState({ stmt: S.stmt === i ? null : i }),
+style: 'display: grid; grid-template-columns: 110px minmax(0, 2fr) 110px 110px 130px; gap: 12px; align-items: center; padding: 11px 16px; width: 100%; text-align: left; font-size: 13px; cursor: pointer; border: 0; border-bottom: 1px solid rgba(20,40,30,.08); background: ' + (S.stmt === i ? '#fdecd9' : 'transparent') }));
+const key = S.pro === 'ALL' ? 'ASCAP' : S.pro;
+const unmatched = S.unmatched[key].map(id => {
+const hasGuess = id !== 1;
+return { extra: (S.pro === 'BMI' ? 'Writer line' : S.pro === 'ASCAP' ? 'Foreign · [country]' : '[Usage]') + ' · [show text as printed]',
+suggest: hasGuess ? 'Looks like [Track title] · [SKU]' : 'No guess — search the catalog',
+acceptLabel: hasGuess ? 'Match' : 'Search…',
+accept: () => hasGuess ? this.say('Matched — the next statement with this title will match by itself', { unmatched: Object.assign({}, S.unmatched, { [key]: S.unmatched[key].filter(x => x !== id) }) }) : this.say('Opens catalog search for this line'),
+skip: () => this.say('Marked as not ours', { unmatched: Object.assign({}, S.unmatched, { [key]: S.unmatched[key].filter(x => x !== id) }) }) };
+});
+return {
+pros, pro: { name: cur.name, title: cur.title, sub: cur.sub }, stats,
+isAll: S.pro === 'ALL', notAll: S.pro !== 'ALL', shares, panes,
+paneStatements: S.pane === 'statements', paneUnmatched: S.pane === 'unmatched', paneTop: S.pane === 'top',
+statements, hasStmt: S.stmt != null && S.pro !== 'ALL', stmt: { period: S.stmt != null ? periods[S.stmt] : '' },
+goUnmatched: () => this.setState({ pane: 'unmatched' }),
+archive: () => this.say('Statement archived — its lines drop out of the totals', { stmt: null }),
+unmatched, noUnmatched: unmatched.length === 0,
+top: [1, 2, 3, 4, 5].map(n => ({ n })),
+importStmt: () => this.say('Opens the file picker — the format is detected, or you map a new one once'),
+hasToast: !!S.toast, toast: S.toast
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATMOSPHERE — The Collection, office</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Manrope,sans-serif;color:#14231d}
+a{color:#fff}a:hover{color:#fff}
+input,select,textarea,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #f6f2ea; display: flex; flex-direction: column; position: relative">
+<div style="height: 38px; background: #222a5c; display: flex; align-items: center; padding: 0 16px 0 76px; gap: 8px; color: #fff; font-size: 12px">
+<a href="Home8.dc.html" style="text-decoration: none; font-weight: 600">← Today</a>
+<span style="opacity: .5">/</span>
+<span style="font-weight: 700">The Collection</span>
+<span style="margin-left: auto; color: rgba(255,255,255,0.75)">● DB Online</span>
+<span>{{ who }}</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; background: linear-gradient(120deg,#3b3fa0 0%,#1596a9 60%,#e8714f 120%)">
+<h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px; color: #fff">The Collection</h1>
+<label for="q" style="flex: 1 1 360px; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 0 12px; min-height: 42px">
+<span style="font-size: 12px; font-weight: 700; color: #56625b">Find</span>
+<input id="q" type="text" placeholder="Title, composer, SKU, lot…" style="flex: 1; border: 0; outline: none; font-size: 14px; min-width: 0">
+</label>
+<label for="rmo" style="flex: 1 1 260px; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.45); border-radius: 10px; padding: 0 12px; min-height: 42px; color: #fff">
+<span style="font-size: 12px; font-weight: 700">Reminds me of</span>
+<input id="rmo" type="text" placeholder="film, show, album" style="flex: 1; border: 0; outline: none; background: none; color: #fff; font-size: 14px; min-width: 0">
+</label>
+<sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}">
+<span style="position: relative">
+<button type="button" onClick="{{ toggleTools }}" onKeyDown="{{ escMenus }}" aria-expanded="{{ toolsOpen }}" style="font-weight: 700; font-size: 13px; min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.5); background: rgba(255,255,255,.15); color: #fff; cursor: pointer">Admin tools ▾</button>
+<sc-if value="{{ toolsOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" onKeyDown="{{ escMenus }}" style="position: absolute; right: 0; top: 48px; z-index: 25; width: 240px; background: #fffdf8; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 6px">
+<sc-for list="{{ tools }}" as="t" hint-placeholder-count="4">
+<button type="button" role="menuitem" onClick="{{ t.run }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: #14231d">{{ t.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+</span>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 24px; border-bottom: 1px solid rgba(20,40,30,.12); background: #fffdf8">
+<span style="font-size: 12px; font-weight: 700; color: #56625b; margin-right: 4px">Show</span>
+<sc-for list="{{ chipsA }}" as="c" hint-placeholder-count="1">
+<button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button>
+</sc-for>
+<span style="position: relative">
+<button type="button" onClick="{{ toggleEye }}" onKeyDown="{{ escMenus }}" aria-expanded="{{ eyeOpen }}" style="{{ eyeBtn }}">{{ eyeLabel }} ▾</button>
+<sc-if value="{{ eyeOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" onKeyDown="{{ escMenus }}" style="position: absolute; top: 42px; left: 0; z-index: 20; width: 330px; background: #fffdf8; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 8px">
+<div style="padding: 6px 12px 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Tracks needing a look</div>
+<sc-for list="{{ eyeOpts }}" as="o" hint-placeholder-count="3">
+<button type="button" role="menuitem" onClick="{{ o.pick }}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 0; background: none; cursor: pointer; font-size: 13px; text-align: left; color: #14231d">
+<span style="{{ o.dot }}"></span>
+<span style="flex: 1"><b>{{ o.label }}</b><span style="display: block; font-size: 12px; color: #56625b">{{ o.sub }}</span></span>
+<b>{{ o.n }}</b>
+</button>
+</sc-for>
+<div style="height: 1px; background: rgba(20,40,30,.12); margin: 6px 4px"></div>
+<button type="button" role="menuitem" onClick="{{ openDrawer }}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 0; background: none; cursor: pointer; font-size: 13px; text-align: left; color: #3b3fa0">
+<span style="flex: 1"><b>Folders &amp; files not in the catalog</b><span style="display: block; font-size: 12px; color: #56625b">Orphan folders, stems in two places, shared audio</span></span>
+<b>{{ drawerCount }} →</b>
+</button>
+</div>
+</sc-if>
+</span>
+<sc-for list="{{ chipsB }}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button>
+</sc-for>
+<span style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+<button type="button" onClick="{{ toggleBuild }}" style="{{ buildBtn }}">{{ buildLabel }}</button>
+<button type="button" onClick="{{ toggleMore }}" aria-expanded="{{ moreOpen }}" style="font-size: 13px; font-weight: 600; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Genre / Mood / Key / Lot ▾</button>
+<label style="display: flex; gap: 6px; align-items: center; font-size: 13px; color: #56625b"><input type="checkbox"> Alts</label>
+<sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}"><select aria-label="Sort" style="font-size: 13px; min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); padding: 0 8px"><option>Sort: Title</option><option>Sort: Top earning (12 mo)</option><option>Sort: Most placements</option><option>Sort: Never used</option></select></sc-if>
+</span>
+</div>
+<sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 24px; background: #efe9de; border-bottom: 1px solid rgba(20,40,30,.12)">
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Genre <select style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); margin-left: 4px"><option>All genres</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Genre 2 <select style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); margin-left: 4px"><option>All</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Mood <select style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); margin-left: 4px"><option>All moods</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Key <select style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); margin-left: 4px"><option>All keys</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">KSL <select style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); margin-left: 4px"><option>All KSL</option></select></label>
+<label style="font-size: 12px; font-weight: 700; color: #56625b">Lot <select style="min-height: 34px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); margin-left: 4px"><option>All lots</option></select></label>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<main style="flex: 999 1 560px; min-width: 0; padding: 14px 24px">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 44px 110px minmax(0, 2.6fr) minmax(0, 1.4fr) 90px 150px 110px; gap: 10px; padding: 9px 14px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b; border-bottom: 1px solid rgba(20,40,30,.12)">
+<span></span><span>SKU</span><span>Title · description</span><span>Composer</span><span>Lot</span><span>Health</span><span>PRO · EBR · Cue</span>
+</div>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 28px; text-align: center; font-size: 14px; color: #56625b">Nothing matches this filter. <button type="button" onClick="{{ clearFilter }}" style="border: 0; background: none; color: #3b3fa0; font-weight: 700; cursor: pointer; text-decoration: underline">Show all</button></div>
+</sc-if>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+<div onClick="{{ r.pick }}" style="{{ r.style }}">
+<button type="button" onClick="{{ r.toggle }}" aria-label="{{ r.addLabel }}" style="{{ r.addStyle }}">{{ r.addIcon }}</button>
+<button type="button" onClick="{{ r.pick }}" aria-label="Show this track in the side panel" style="border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-size: 12px; font-weight: 700; color: #0a6b65; text-decoration: underline dotted">[SKU]</button>
+<span style="min-width: 0"><a href="Track.dc.html" style="display: block; font-size: 13px; font-weight: 700; color: #14231d">[Track title]</a><span style="display: block; font-size: 12px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed rgba(20,40,30,.25)">{{ r.desc }}</span></span>
+<span style="font-size: 13px">[Composer]</span>
+<span style="font-size: 12px; color: #56625b">[Lot]</span>
+<span style="display: flex; gap: 4px; flex-wrap: wrap">
+<sc-for list="{{ r.flags }}" as="f" hint-placeholder-count="1"><span style="{{ f.style }}">{{ f.label }}</span></sc-for>
+</span>
+<span style="font-size: 12px; font-weight: 700; color: #56625b">{{ r.status }}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 8px 2px 0; font-size: 12px; color: #56625b">Dashed text can be edited right in the row.</p>
+</main>
+
+<aside style="flex: 1 1 320px; max-width: 380px; padding: 14px 24px 14px 0">
+<sc-if value="{{ building }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fffdf8; border: 2px solid #3b3fa0; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px rgba(10,40,30,.12)">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #3b3fa0">New playlist</div>
+<label for="pl-name" style="font-size: 12px; font-weight: 700; color: #56625b">Name</label>
+<input id="pl-name" type="text" onInput="{{ setName }}" value="{{ plName }}" placeholder="e.g. [Client] — tense drama pull" style="font-size: 14px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px">
+<label for="pl-for" style="font-size: 12px; font-weight: 700; color: #56625b">For client / project</label>
+<select id="pl-for" style="font-size: 14px; min-height: 40px; padding: 0 8px; border: 1px solid rgba(20,40,30,.2); border-radius: 8px"><option>[Choose client]</option></select>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<b style="font-size: 14px">{{ count }} tracks</b>
+<button type="button" onClick="{{ addAll }}" style="border: 0; background: none; padding: 4px; cursor: pointer; font-size: 13px; font-weight: 600; color: #3b3fa0">+ Add all shown</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow-y: auto">
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px dashed rgba(20,40,30,.25); border-radius: 8px; padding: 18px; font-size: 13px; color: #56625b; text-align: center">Press + on any row to add it here.</div>
+</sc-if>
+<sc-for list="{{ picked }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 8px; background: #efe9de; border-radius: 8px; padding: 6px 8px; font-size: 13px">
+<span style="display: flex; flex-direction: column">
+<button type="button" onClick="{{ p.up }}" aria-label="Move up" style="border: 0; background: none; cursor: pointer; font-size: 10px; line-height: 1; padding: 2px 4px; color: #56625b">▲</button>
+<button type="button" onClick="{{ p.down }}" aria-label="Move down" style="border: 0; background: none; cursor: pointer; font-size: 10px; line-height: 1; padding: 2px 4px; color: #56625b">▼</button>
+</span>
+<span style="font-weight: 700; color: #56625b; width: 18px">{{ p.n }}</span>
+<span style="flex: 1; min-width: 0"><b>[Track title]</b> <span style="color: #56625b; font-size: 12px">row {{ p.row }}</span></span>
+<button type="button" onClick="{{ p.remove }}" aria-label="Remove from playlist" style="border: 0; background: none; cursor: pointer; color: #9c3e22; font-weight: 700; padding: 4px 6px">✕</button>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; position: relative">
+<button type="button" onClick="{{ savePlaylist }}" style="flex: 2; font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 10px; border: 0; color: #fff; background: linear-gradient(135deg,#3b3fa0,#e8714f); cursor: pointer">Save playlist</button>
+<button type="button" onClick="{{ toggleExist }}" aria-expanded="{{ existOpen }}" style="flex: 1; font-weight: 600; font-size: 14px; min-height: 44px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Add to existing ▾</button>
+<sc-if value="{{ existOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" onKeyDown="{{ escMenus }}" style="position: absolute; right: 0; bottom: 52px; z-index: 25; width: 230px; background: #fffdf8; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 6px">
+<sc-for list="{{ existing }}" as="x" hint-placeholder-count="3">
+<button type="button" role="menuitem" onClick="{{ x.pick }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: #14231d">{{ x.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ notBuilding }}" hint-placeholder-val="{{ true }}">
+<div style="background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 11px; font-weight: 700; color: #0a6b65; letter-spacing: .06em">[SKU] · [Lot] · row {{ selRow }}</div>
+<h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px; color: #0f201a">[Track title]</h2>
+<a href="Track.dc.html" style="font-size: 13px; font-weight: 700; color: #3b3fa0">Open full track page →</a>
+<div style="display: flex; align-items: center; gap: 10px"><button type="button" onClick="{{ togglePlay }}" aria-label="{{ playLabel }}" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">{{ playIcon }}</button><span style="font-size: 12px; color: #56625b">{{ playText }} · [B2 file found / missing]</span></div>
+
+<sc-if value="{{ notEditing }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: 13px">
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Genre</span>[Genre]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Mood</span>[Mood]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">KSL</span>[KSL]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Key</span>[Key]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Registered</span>[ASCAP / BMI / SESAC]</span>
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">EBR</span>[Sent / ack'd]</span>
+</div>
+<button type="button" onClick="{{ startEdit }}" style="font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 10px; border: 0; color: #fff; background: linear-gradient(135deg,#3b3fa0,#1596a9); cursor: pointer">Edit metadata</button>
+</sc-if>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px">
+<label style="font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Genre<select style="display: block; width: 100%; margin-top: 3px; min-height: 36px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"><option>[Genre]</option></select></label>
+<label style="font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Mood<select style="display: block; width: 100%; margin-top: 3px; min-height: 36px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"><option>[Mood]</option></select></label>
+<label style="font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">KSL<input type="text" value="[KSL]" style="display: block; width: 100%; box-sizing: border-box; margin-top: 3px; min-height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"></label>
+<label style="font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Key<select style="display: block; width: 100%; margin-top: 3px; min-height: 36px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"><option>[Key]</option></select></label>
+</div>
+<label style="font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Description<textarea rows="3" style="display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); font-size: 13px">[Description]</textarea></label>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{ saveEdit }}" style="flex: 1; font-weight: 700; font-size: 14px; min-height: 42px; border-radius: 10px; border: 0; color: #fff; background: #3b3fa0; cursor: pointer">Save changes</button>
+<button type="button" onClick="{{ cancelEdit }}" style="flex: 1; font-weight: 600; font-size: 14px; min-height: 42px; border-radius: 10px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Cancel</button>
+</div>
+</sc-if>
+
+<div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px">
+<button type="button" onClick="{{ addSelToPlaylist }}" style="border: 0; background: none; padding: 4px 0; cursor: pointer; color: #3b3fa0; font-weight: 600">Add to playlist</button>
+<button type="button" onClick="{{ finder }}" style="border: 0; background: none; padding: 4px 0; cursor: pointer; color: #3b3fa0; font-weight: 600">Show in Finder</button>
+<button type="button" onClick="{{ filemaker }}" style="border: 0; background: none; padding: 4px 0; cursor: pointer; color: #3b3fa0; font-weight: 600">FileMaker</button>
+</div>
+
+<sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid rgba(20,40,30,.12); padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #9c3e22">Admin only</div>
+<div style="background: #efe9de; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><b style="font-size: 13px">Royalties &amp; usage</b><span style="font-size: 11px; color: #56625b">through [last statement]</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<span style="background: #fffdf8; border-radius: 8px; padding: 8px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 18px">[$]</b><span style="font-size: 11px; color: #56625b">Lifetime</span></span>
+<span style="background: #fffdf8; border-radius: 8px; padding: 8px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 18px">[$]</b><span style="font-size: 11px; color: #56625b">Last 12 mo</span></span>
+<span style="background: #fffdf8; border-radius: 8px; padding: 8px"><b style="display: block; font-family: 'Playfair Display',serif; font-size: 18px">[#]</b><span style="font-size: 11px; color: #56625b">Placements</span></span>
+</div>
+<div style="font-size: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">ASCAP</span>[$]</span><span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">BMI</span>[$]</span><span><span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">SESAC</span>[$]</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px">
+<span style="display: block; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">Recent uses (from cue sheets)</span>
+<span>[Show] · [S00E00] · [Usage type] · [0:00]</span>
+<span>[Show] · [S00E00] · [Usage type] · [0:00]</span>
+<span>[Show] · [S00E00] · [Usage type] · [0:00]</span>
+</div>
+<a href="Track.dc.html" style="font-size: 12px; color: #3b3fa0; font-weight: 700">All uses and royalty lines on the track page →</a>
+</div>
+<sc-if value="{{ notMoving }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ startMove }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Move to lot</button>
+<button type="button" onClick="{{ recheck }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Re-check B2</button>
+<button type="button" onClick="{{ askDelete }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #c6512f; background: #fff; color: #9c3e22; cursor: pointer">Delete track</button>
+</div>
+</sc-if>
+<sc-if value="{{ moving }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+<label for="mv-lot" style="font-size: 12px; font-weight: 700; color: #56625b">Move to</label>
+<select id="mv-lot" style="flex: 1; min-height: 38px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2)"><option>[Lot A]</option><option>[Lot B]</option></select>
+<button type="button" onClick="{{ doMove }}" style="font-weight: 700; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">Move</button>
+<button type="button" onClick="{{ cancelMove }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Cancel</button>
+</div>
+</sc-if>
+<sc-if value="{{ confirmDelete }}" hint-placeholder-val="{{ false }}">
+<div role="alertdialog" aria-label="Confirm delete" style="background: #fbe2d7; border: 1px solid #c6512f; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<b style="color: #9c3e22">Delete this track from the catalog?</b>
+<span>It will be removed from every playlist and lot. This can't be undone.</span>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{ doDelete }}" style="font-weight: 700; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 0; background: #9c3e22; color: #fff; cursor: pointer">Yes, delete</button>
+<button type="button" onClick="{{ cancelDelete }}" autoFocus="{{ true }}" style="font-weight: 600; font-size: 13px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Keep it</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</aside>
+</div>
+
+<sc-if value="{{ drawer }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Not in the catalog" onKeyDown="{{ escDrawer }}" style="position: absolute; inset: 38px 0 0 0; z-index: 30; background: rgba(15,32,26,.35); display: flex; justify-content: flex-end">
+<div style="width: 460px; max-width: 100%; height: 100%; background: #f6f2ea; box-shadow: -10px 0 30px rgba(0,0,0,.25); display: flex; flex-direction: column">
+<div style="padding: 18px 20px; background: #fffdf8; border-bottom: 1px solid rgba(20,40,30,.12); display: flex; align-items: center; gap: 10px">
+<div style="flex: 1"><h2 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 20px">Not in the catalog</h2><span style="font-size: 12px; color: #56625b">Folders and files with no title record · {{ drawerCount }} open</span></div>
+<button type="button" onClick="{{ closeDrawer }}" autoFocus="{{ true }}" aria-label="Close" style="width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer; font-size: 16px">✕</button>
+</div>
+<div style="padding: 10px 20px; display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{ dChips }}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button>
+</sc-for>
+</div>
+<div style="flex: 1; overflow-y: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{ dEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px; text-align: center; font-size: 13px; color: #56625b">All clear here.</div></sc-if>
+<sc-for list="{{ dItems }}" as="d" hint-placeholder-count="4">
+<div style="{{ d.style }}">
+<div style="display: flex; gap: 8px; align-items: baseline"><b style="font-size: 13px">{{ d.subject }}</b><span style="margin-left: auto; font-size: 11px; font-weight: 700; color: #56625b; text-transform: uppercase">{{ d.cat }}</span></div>
+<span style="font-size: 12px; color: #56625b">{{ d.detail }}</span>
+<sc-if value="{{ d.open }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ d.resolve }}" style="font-size: 12px; font-weight: 700; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 0; background: #3b3fa0; color: #fff; cursor: pointer">Mark resolved</button>
+<button type="button" onClick="{{ finder }}" style="font-size: 12px; font-weight: 600; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Show in Finder</button>
+<button type="button" onClick="{{ d.ignore }}" style="font-size: 12px; font-weight: 600; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(20,40,30,.2); background: #fff; cursor: pointer">Ignore</button>
+</div>
+</sc-if>
+<sc-if value="{{ d.done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; color: #0a6b65">✓ Resolved <button type="button" onClick="{{ d.undo }}" style="border: 0; background: none; color: #3b3fa0; font-weight: 700; cursor: pointer; text-decoration: underline">Undo</button></div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 40; background: #14231d; color: #fff; font-size: 13px; font-weight: 600; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.3); max-width: 360px">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"viewAs":{"editor":"enum","options":["admin","staff"],"default":"admin"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { sel: 0, building: false, picked: [1, 3, 4], plName: '', filter: 'all', eyeOpen: false, toolsOpen: false, existOpen: false, moreOpen: false,
+drawer: false, dCat: 'all', dState: {}, editing: false, moving: false, confirmDelete: false, playing: false, deleted: [], toast: '' };
+}
+componentWillUnmount() { clearTimeout(this.t); }
+say(msg, extra) {
+clearTimeout(this.t);
+this.setState(Object.assign({ toast: msg }, extra || {}));
+this.t = setTimeout(() => this.setState({ toast: '' }), 2800);
+}
+renderVals() {
+const S = this.state;
+const admin = (this.props.viewAs ?? 'admin') === 'admin';
+const chip = (bg, fg) => `font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: ${bg}; color: ${fg}`;
+const F = { ok: { label: 'OK', style: chip('#d8f1ee', '#0a6b65') }, audio: { label: 'No audio', style: chip('#fbe2d7', '#9c3e22') },
+desc: { label: 'No desc', style: chip('#f8edd2', '#6e5714') }, ksl: { label: 'No KSL', style: chip('#f8edd2', '#6e5714') },
+e1: { label: 'Eyeballs', style: chip('#9c3e22', '#fff') }, e2: { label: 'Eyeballs', style: chip('#9c7c22', '#fff') } };
+// sample rows: k = flag keys, st = PRO·EBR·Cue, eye = needs-eyeballs severity (0 none)
+const data = [
+{ k: ['audio', 'desc'], st: '— · — · —', eye: 3 }, { k: ['ok'], st: '✓ · ✓ · ✓', eye: 0 }, { k: ['ksl'], st: '✓ · — · —', eye: 0 },
+{ k: ['ok'], st: '✓ · ✓ · —', eye: 1 }, { k: ['ok'], st: '✓ · ✓ · ✓', eye: 0 }, { k: ['desc'], st: '— · — · —', eye: 2 },
+{ k: ['ok'], st: '✓ · ✓ · —', eye: 0 }, { k: ['audio'], st: '✓ · — · —', eye: 3 }, { k: ['ok'], st: '✓ · ✓ · ✓', eye: 2 }, { k: ['ksl', 'desc'], st: '— · — · —', eye: 1 }
+].map((d, i) => Object.assign({ i }, d)).filter(d => !S.deleted.includes(d.i));
+const test = {
+all: () => true, audio: d => d.k.includes('audio'), desc: d => d.k.includes('desc'), ksl: d => d.k.includes('ksl'),
+notreg: d => d.st.startsWith('—'), e1: d => d.eye === 1, e2: d => d.eye === 2, e3: d => d.eye === 3
+};
+const count = key => data.filter(test[key]).length;
+const shown = data.filter(test[S.filter]);
+const pillOn = 'font-size: 13px; font-weight: 700; min-height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; border: 0; background: #3b3fa0; color: #fff';
+const pillOff = (b, bg, c) => `font-size: 13px; font-weight: 600; min-height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; border: 1px solid ${b}; background: ${bg}; color: ${c}`;
+const mk = (key, label, off) => ({ label: `${label} ${count(key)}`, on: S.filter === key, pick: () => this.setState({ filter: S.filter === key && key !== 'all' ? 'all' : key, eyeOpen: false }), style: S.filter === key ? pillOn : off });
+const chipsA = [mk('all', 'All', pillOff('rgba(20,40,30,.2)', '#fff', '#14231d'))];
+const chipsB = [mk('audio', 'No audio', pillOff('#c6512f', '#fbe2d7', '#9c3e22')), mk('desc', 'No description', pillOff('#9c7c22', '#f8edd2', '#6e5714')),
+mk('ksl', 'Missing KSL / mood', pillOff('#9c7c22', '#f8edd2', '#6e5714')), mk('notreg', 'Not registered', pillOff('rgba(20,40,30,.2)', '#fff', '#14231d'))];
+const eyeOn = ['e1', 'e2', 'e3'].includes(S.filter);
+const eyeNames = { e1: 'Probably wrong', e2: 'Ambiguous', e3: 'Incomplete' };
+const dot = c => `width: 10px; height: 10px; border-radius: 50%; background: ${c}; flex-shrink: 0`;
+const eyeOpts = [['e1', 'Probably wrong', 'One SKU claims two folders', '#c6512f'], ['e2', 'Ambiguous', 'Needs someone who knows the music', '#caa23a'], ['e3', 'Incomplete', 'No audio key in B2', '#9aa6c9']]
+.map(([key, label, sub, c]) => ({ label, sub, n: count(key), dot: dot(c), pick: () => this.setState({ filter: key, eyeOpen: false }) }));
+const eyeTotal = count('e1') + count('e2') + count('e3');
+// drawer items
+const dAll = [
+{ id: 'a', cat: 'Shared audio', key: 'shared', subject: '[Folder A] ↔ [Folder B]', detail: 'Same audio file under two SKUs.', c: '#c6512f' },
+{ id: 'b', cat: 'Folder, no title', key: 'folder', subject: '[Folder name]', detail: 'Folder SKU has no matching title record.', c: '#caa23a' },
+{ id: 'c', cat: 'Stem in two folders', key: 'stem', subject: '[Stem file]', detail: 'Appears in [Folder A] and [Folder B].', c: '#caa23a' },
+{ id: 'd', cat: 'Folder, no title', key: 'folder', subject: '[Folder name]', detail: 'Folder SKU has no matching title record.', c: '#9aa6c9' }
+].filter(d => S.dState[d.id] !== 'ignored');
+const dOpen = dAll.filter(d => S.dState[d.id] !== 'resolved');
+const setD = (id, v) => this.setState({ dState: Object.assign({}, S.dState, { [id]: v }) });
+const dItems = dAll.filter(d => S.dCat === 'all' || d.key === S.dCat).map(d => {
+const done = S.dState[d.id] === 'resolved';
+return { subject: d.subject, cat: d.cat, detail: d.detail, open: !done, done,
+style: `background: #fff; border: 1px solid rgba(20,40,30,.12); border-left: 4px solid ${done ? '#0f8f88' : d.c}; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; opacity: ${done ? .7 : 1}`,
+resolve: () => { setD(d.id, 'resolved'); this.say('Marked resolved'); },
+ignore: () => { setD(d.id, 'ignored'); this.say('Ignored — it won’t show here again'); },
+undo: () => setD(d.id, 'open') };
+});
+const dChip = (key, label) => ({ label: key === 'all' ? label : `${label} ${dOpen.filter(d => d.key === key).length}`, on: S.dCat === key, pick: () => this.setState({ dCat: key }),
+style: 'font-size: 12px; min-height: 30px; padding: 0 10px; border-radius: 999px; cursor: pointer; ' + (S.dCat === key ? 'font-weight: 700; border: 0; background: #3b3fa0; color: #fff' : 'font-weight: 600; border: 1px solid rgba(20,40,30,.2); background: #fff; color: #14231d') });
+// rows + playlist
+const picked = S.picked.filter(i => !S.deleted.includes(i));
+const toggle = i => e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ building: true, picked: picked.includes(i) ? picked.filter(x => x !== i) : picked.concat(i) }); };
+const addBase = 'width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 15px; ';
+const base = 'display: grid; grid-template-columns: 44px 110px minmax(0, 2.6fr) minmax(0, 1.4fr) 90px 150px 110px; gap: 10px; align-items: center; padding: 8px 14px; min-height: 48px; cursor: pointer; border-bottom: 1px solid rgba(20,40,30,.08); border-left: 3px solid ';
+const rows = shown.map(d => {
+const flags = d.k.map(k => F[k]).concat(d.eye === 1 ? [F.e1] : d.eye === 2 ? [F.e2] : []);
+const on = picked.includes(d.i);
+return { flags, status: d.st, desc: d.k.includes('desc') ? '+ Add a description' : '[Description]',
+pick: () => this.setState({ sel: d.i, building: false, editing: false, moving: false, confirmDelete: false, playing: false }),
+toggle: toggle(d.i), addIcon: on ? '✓' : '+', addLabel: on ? 'Remove from playlist' : 'Add to playlist',
+addStyle: addBase + (on ? 'border: 0; background: #3b3fa0; color: #fff' : 'border: 1px solid rgba(59,63,160,.5); background: #fff; color: #3b3fa0'),
+style: base + (d.i === S.sel ? '#3b3fa0; background: #eceefa' : 'transparent') };
+});
+const move = (k, dir) => { const a = picked.slice(); const j = k + dir; if (j < 0 || j >= a.length) return; [a[k], a[j]] = [a[j], a[k]]; this.setState({ picked: a }); };
+const closeAll = { eyeOpen: false, toolsOpen: false, existOpen: false };
+const tools = ['Export CSV', 'Import descriptions', 'Check B2 for missing audio', 'Clear B2 cache'].map(label => ({ label, run: () => this.say(`${label} — started`, { toolsOpen: false }) }));
+const existing = ['[Playlist A]', '[Playlist B]', '[Playlist C]'].map(label => ({ label, pick: () => this.say(`Added ${picked.length} tracks to ${label}`, { existOpen: false }) }));
+return {
+admin, who: admin ? 'Kyle (admin)' : 'Staff user', rows, noRows: rows.length === 0,
+chipsA, chipsB, eyeOpts, eyeOpen: S.eyeOpen, eyeLabel: eyeOn ? `Eyeballs: ${eyeNames[S.filter]}` : `Needs eyeballs ${eyeTotal}`,
+eyeBtn: 'font-size: 13px; font-weight: 700; min-height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; border: 2px solid #9c3e22; ' + (S.eyeOpen || eyeOn ? 'background: #9c3e22; color: #fff' : 'background: #fff; color: #9c3e22'),
+toggleEye: () => this.setState(Object.assign({}, closeAll, { eyeOpen: !S.eyeOpen })),
+toolsOpen: S.toolsOpen, tools, toggleTools: () => this.setState(Object.assign({}, closeAll, { toolsOpen: !S.toolsOpen })),
+escMenus: e => { if (e.key === 'Escape') this.setState(closeAll); },
+clearFilter: () => this.setState({ filter: 'all' }),
+moreOpen: S.moreOpen, toggleMore: () => this.setState({ moreOpen: !S.moreOpen }),
+drawer: S.drawer, drawerCount: dOpen.length, dItems, dEmpty: dItems.length === 0,
+dChips: [dChip('all', 'All'), dChip('folder', 'Folder, no title'), dChip('stem', 'Stem in two folders'), dChip('shared', 'Shared audio')],
+openDrawer: () => this.setState(Object.assign({}, closeAll, { drawer: true })),
+closeDrawer: () => this.setState({ drawer: false }),
+escDrawer: e => { if (e.key === 'Escape') this.setState({ drawer: false }); },
+building: S.building, notBuilding: !S.building, count: picked.length, empty: picked.length === 0,
+picked: picked.map((i, k) => ({ n: k + 1, row: i + 1, up: () => move(k, -1), down: () => move(k, 1), remove: () => this.setState({ picked: picked.filter(x => x !== i) }) })),
+addAll: () => this.setState({ picked: Array.from(new Set(picked.concat(shown.map(d => d.i)))) }),
+plName: S.plName, setName: e => this.setState({ plName: e.target.value }),
+savePlaylist: () => picked.length ? this.say(`Saved “${S.plName || 'Untitled playlist'}” · ${picked.length} tracks`, { picked: [], plName: '' }) : this.say('Add at least one track first'),
+existOpen: S.existOpen, existing, toggleExist: () => this.setState(Object.assign({}, closeAll, { existOpen: !S.existOpen })),
+toggleBuild: () => this.setState({ building: !S.building }),
+buildLabel: S.building ? 'Done building' : 'Build playlist',
+buildBtn: 'font-size: 13px; font-weight: 700; min-height: 34px; padding: 0 14px; border-radius: 8px; cursor: pointer; ' + (S.building ? 'border: 0; background: #3b3fa0; color: #fff' : 'border: 1px solid #3b3fa0; background: #fff; color: #3b3fa0'),
+selRow: S.sel + 1,
+togglePlay: () => this.setState({ playing: !S.playing }), playIcon: S.playing ? '❚❚' : '▶', playLabel: S.playing ? 'Pause' : 'Play', playText: S.playing ? 'Playing [0:12]' : '[0:00]',
+editing: S.editing, notEditing: !S.editing, startEdit: () => this.setState({ editing: true }),
+saveEdit: () => this.say('Metadata saved', { editing: false }), cancelEdit: () => this.setState({ editing: false }),
+addSelToPlaylist: () => this.setState({ building: true, picked: picked.includes(S.sel) ? picked : picked.concat(S.sel) }),
+finder: () => this.say('Opens the folder in Finder (desktop app)'), filemaker: () => this.say('Opens the FileMaker record'),
+moving: S.moving, notMoving: !S.moving && !S.confirmDelete, startMove: () => this.setState({ moving: true }),
+doMove: () => this.say('Moved to the new lot', { moving: false }), cancelMove: () => this.setState({ moving: false }),
+recheck: () => this.say('Checking B2… file found'),
+confirmDelete: S.confirmDelete, askDelete: () => this.setState({ confirmDelete: true }), cancelDelete: () => this.setState({ confirmDelete: false }),
+doDelete: () => { const left = data.filter(d => d.i !== S.sel); this.say('Track deleted', { deleted: S.deleted.concat(S.sel), confirmDelete: false, sel: left.length ? left[0].i : 0 }); },
+hasToast: !!S.toast, toast: S.toast
+};
+}
+}
+</script>
+</body>
+</html>
