@@ -9610,7 +9610,7 @@ app.post('/api/royalties/preview', upload.single('file'), async (req, res) => {
   if (!req.file) return res.json({ ok: false, error: 'No file provided' })
   try {
     const titlesRes = await _pgRetry(`SELECT sku_root, title, team_id FROM titles`, [], 'royalty-preview titles index')
-    const titlesIndex = titlesRes.rows.map(t => ({ ...t, normTitle: normTitle(t.title), camelKey: titleToCamelKey(t.title) }))
+    const titlesIndex = titlesRes.rows.map(t => ({ ...t, normTitle: normTitle(t.title), normTitleStrict: normTitleStrict(t.title), camelKey: titleToCamelKey(t.title) }))
     const origName = req.file.originalname || req.file.path
     const mappingOptions = {
       manualMapping: req.body.manualMapping ? JSON.parse(req.body.manualMapping) : null,
@@ -9632,7 +9632,7 @@ app.post('/api/royalties/import', upload.single('file'), async (req, res) => {
   if (!req.file) return res.json({ ok: false, error: 'No file provided' })
   try {
     const titlesRes = await _pgRetry(`SELECT sku_root, title, team_id FROM titles`, [], 'royalty-import titles index')
-    const titlesIndex = titlesRes.rows.map(t => ({ ...t, normTitle: normTitle(t.title), camelKey: titleToCamelKey(t.title) }))
+    const titlesIndex = titlesRes.rows.map(t => ({ ...t, normTitle: normTitle(t.title), normTitleStrict: normTitleStrict(t.title), camelKey: titleToCamelKey(t.title) }))
     const origName = req.file.originalname || req.file.path
     const mappingOptions = {
       manualMapping: req.body.manualMapping ? JSON.parse(req.body.manualMapping) : null,
@@ -9670,7 +9670,7 @@ app.post('/api/royalties/import-bulk', upload.array('files', 200), async (req, r
     for (const file of req.files) { try { fs.unlinkSync(file.path) } catch {} }
     return res.json({ ok: false, error: `Could not load title data: ${e.message}` })
   }
-  const titlesIndex = titlesRes.rows.map(t => ({ ...t, normTitle: normTitle(t.title), camelKey: titleToCamelKey(t.title) }))
+  const titlesIndex = titlesRes.rows.map(t => ({ ...t, normTitle: normTitle(t.title), normTitleStrict: normTitleStrict(t.title), camelKey: titleToCamelKey(t.title) }))
   const importedBy = req.session?.user?.username
 
   const results = []

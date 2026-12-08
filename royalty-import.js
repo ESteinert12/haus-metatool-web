@@ -41,7 +41,7 @@
 
 const fs = require('fs');
 const {
-  normTitle, titleToCamelKey, squash, _isTechnicalFilenameToken, tokenOverlapScore, _stripCueTitleBrandPrefix,
+  normTitle, normTitleStrict, titleToCamelKey, squash, _isTechnicalFilenameToken, tokenOverlapScore, _stripCueTitleBrandPrefix,
   CUE_FILENAME_LEADING_REEL_RE, CUE_FILENAME_LEADING_REEL_GLUED_RE, CUE_FILENAME_LEADING_TAKE_RE,
 } = require('./cue-sheet-import.js');
 
@@ -268,6 +268,7 @@ function parseBMI(filePath) {
     lines.push({
       titleRaw: f[5],
       titleNormalized: normTitle(f[5]),
+      titleNormalizedStrict: normTitleStrict(f[5]),
       payeeName: f[2],
       // BMI's "W OR P" column: W = writer share, P = publisher share. This is
       // exactly the split the cue-sheet splitsMismatch() bug taught us to
@@ -320,6 +321,7 @@ function parseSESAC(filePath) {
     lines.push({
       titleRaw: f[3],
       titleNormalized: normTitle(f[3]),
+      titleNormalizedStrict: normTitleStrict(f[3]),
       payeeName: null, // SESAC per-affiliate statement -- payee is the affiliate itself (see meta)
       // SESAC doesn't report a writer/publisher split per line the way BMI
       // does -- %Shares (f[4]) is the affiliate's registered share of the
@@ -368,6 +370,7 @@ function parseASCAP_DOM(filePath) {
     lines.push({
       titleRaw: f[19],
       titleNormalized: normTitle(f[19]),
+      titleNormalizedStrict: normTitleStrict(f[19]),
       payeeName: f[26] || null, // Composer Name
       // ASCAP's "Role Type" column (f[35], e.g. "OWNER-COLLECTOR") describes
       // the STATEMENT RECIPIENT's role, not a per-line writer/publisher
@@ -417,6 +420,7 @@ function parseASCAP_FOR(filePath) {
     lines.push({
       titleRaw: f[13],
       titleNormalized: normTitle(f[13]),
+      titleNormalizedStrict: normTitleStrict(f[13]),
       payeeName: null,
       payeeRole: null,
       amount,
@@ -458,6 +462,7 @@ function parseSOCAN(filePath) {
     lines.push({
       titleRaw: f[3], // WORK TITLE -- distinct from f[2] PRODUCT OR EPISODE TITLE
       titleNormalized: normTitle(f[3]),
+      titleNormalizedStrict: normTitleStrict(f[3]),
       payeeName: f[4] || null, // AUTHOR / COMPOSER
       // SHARE COLLECTED (f[5]) is the registered writer's share SOCAN is
       // paying on, not a writer/publisher role flag -- same caution as
@@ -525,6 +530,7 @@ function parseASCAP_FOR_LEGACY(filePath) {
     lines.push({
       titleRaw: title,
       titleNormalized: normTitle(title),
+      titleNormalizedStrict: normTitleStrict(title),
       payeeName: null,
       payeeRole: null,
       amount,
@@ -580,6 +586,7 @@ function parseSESAC_LEGACY(filePath) {
     lines.push({
       titleRaw: title,
       titleNormalized: normTitle(title),
+      titleNormalizedStrict: normTitleStrict(title),
       payeeName: null,
       payeeRole: null,
       amount,
@@ -669,6 +676,7 @@ function parseWithManualMapping(filePath, mapping) {
     lines.push({
       titleRaw: title,
       titleNormalized: normTitle(title),
+      titleNormalizedStrict: normTitleStrict(title),
       payeeName: g(f, mapping.columnMap.payeeName) || null,
       payeeRole: g(f, mapping.columnMap.payeeRole) || null,
       amount,
@@ -745,6 +753,7 @@ function parseEpisodeReferenceFile(filePath) {
     rows.push({
       titleRaw: title,
       titleNormalized: normTitle(title),
+      titleNormalizedStrict: normTitleStrict(title),
       showCode: (f[1] || '').trim() || null,
       airDate: parseAirDate(f[2]),
       month: f[3] ? (parseInt(f[3], 10) || null) : null,
@@ -771,14 +780,83 @@ function parseEpisodeReferenceFile(filePath) {
 // instead of an O(n) scan per line). Verified against the real catalog after
 // this change: identical matched/ambiguous/unmatched counts as before
 // (31744/27/3010 on the same real BMI file used in prior live verification).
+// 2026-12-02: BMI's title field appears to have a fixed character width
+// (confirmed by hand: several currently-unmatched titles are exactly 30
+// characters long and end mid-word) that truncates a trailing mix/
+// version-suffix tag before it's complete -- e.g. "ALLIGATOR MOONSHINE
+// BASS AND D" (should be "...BASS AND DRUM"), "THIRD RAIL BUMPER A"
+// (should be "...BUMPER" with a trailing variant letter the existing
+// anchored TRAILING_SUFFIX_RE can't reach past). Verified via
+// verify-truncation-hypothesis-20261202.js against the full real catalog
+// and the full real unmatched-line set: 22 of 56 affected titles resolve
+// uniquely (916 lines), 0 ambiguous. Scoped to royalty matching only --
+// this is a BMI-export field-width artifact, not evidenced in the
+// cue-sheet corpus, so not added to the shared normTitle() vocabulary.
+// Deliberately does NOT touch real title text -- only strips a tail that
+// is a partial (non-empty, non-complete) match of a KNOWN suffix word or
+// phrase, so the risk profile is the same as every other suffix-word tier
+// in this file, not the riskier "guess the real title's truncated last
+// word" case (tested separately, found too low-yield to ship -- see that
+// script's part (b)).
+const ROYALTY_SUFFIX_TAG_PHRASES = [
+  'DRUMS AND FX', 'NO DRUMS', 'ALT MIX', 'BASS AND DRUM', 'DRUM AND BASS',
+  'DRUMS AND BASS', 'NO LEAD',
+  'FULL', 'NODR', 'NODRUMS', 'DNB', 'MIX', 'NOPNO', 'NODMSPERC', 'BUMPER',
+  'STING', 'ALT', 'DRUMS', 'DRUM', 'MAIN', 'NOLEAD', 'ALTERNATE',
+]
+function _royaltyTagTruncationStrip(raw) {
+  if (!raw) return null
+  let cleaned = String(raw).toUpperCase()
+  cleaned = cleaned.replace(/[_-]+/g, ' ')
+  cleaned = cleaned.replace(/[^A-Z0-9 ]/g, '')
+  cleaned = cleaned.replace(/\s+/g, ' ').trim()
+  for (const phrase of ROYALTY_SUFFIX_TAG_PHRASES) {
+    const words = phrase.split(' ')
+    const lastWord = words[words.length - 1]
+    const prefixWords = words.slice(0, -1)
+    for (let cut = lastWord.length - 1; cut >= 1; cut--) {
+      const partial = lastWord.slice(0, cut)
+      const tail = prefixWords.length ? `${prefixWords.join(' ')} ${partial}` : partial
+      const re = new RegExp(`\\b${tail}$`)
+      if (re.test(cleaned)) {
+        const stripped = cleaned.slice(0, cleaned.length - tail.length).trim()
+        if (stripped) return stripped
+      }
+    }
+  }
+  return null
+}
+
 const _royaltyTitleIndexCache = new WeakMap()
 function _royaltyTitleIndexFor(titlesIndex) {
   let idx = _royaltyTitleIndexCache.get(titlesIndex)
   if (!idx) {
-    idx = new Map()
+    const byNorm = new Map()
+    // 2026-12-02: strict (un-stripped) index, ported from cue sheets'
+    // _cueTitleIndexFor/matchCueToTitles for the same reason it exists
+    // there -- the live catalog genuinely contains distinct songs that
+    // differ only by a trailing tag-like word ("Thunder" vs "Thunder
+    // Drums", "Lafayette" vs "Lafayette Main"; see normTitle()'s own
+    // comment in cue-sheet-import.js). Before this, a royalty line that
+    // was a VERBATIM match for one side of such a pair still went through
+    // normTitle()'s stripping first and came back ambiguous against both,
+    // instead of resolving directly against the one it's an exact match
+    // for. Flagged as a known gap in
+    // handoff-2026-10-28-titles-usage-count-and-royalty-tracker-rebase.md,
+    // fixed here by mirroring cue sheets' strict-then-stripped order
+    // exactly: matchLineToTitles() tries byStrict first, only falling
+    // through to byNorm (and every tier after it) when the strict pass
+    // finds nothing.
+    const byStrict = new Map()
     for (const t of titlesIndex) {
-      if (!idx.has(t.normTitle)) idx.set(t.normTitle, [])
-      idx.get(t.normTitle).push(t)
+      if (!byNorm.has(t.normTitle)) byNorm.set(t.normTitle, [])
+      byNorm.get(t.normTitle).push(t)
+      // Fallback only guards a caller that forgot to precompute
+      // normTitleStrict on titlesIndex; every real caller in api.js sets
+      // it alongside normTitle when building a royalty titlesIndex.
+      const strict = t.normTitleStrict != null ? t.normTitleStrict : normTitleStrict(t.title)
+      if (!byStrict.has(strict)) byStrict.set(strict, [])
+      byStrict.get(strict).push(t)
       // Brand-prefix alias (added 2026-11-18, ported from cue sheets' own
       // _cueTitleIndexFor -- see _stripCueTitleBrandPrefix's comment there):
       // also index this title under its prefix-stripped norm, so a royalty
@@ -789,11 +867,12 @@ function _royaltyTitleIndexFor(titlesIndex) {
       if (stripped) {
         const strippedNorm = normTitle(stripped)
         if (strippedNorm && strippedNorm !== t.normTitle) {
-          if (!idx.has(strippedNorm)) idx.set(strippedNorm, [])
-          idx.get(strippedNorm).push(t)
+          if (!byNorm.has(strippedNorm)) byNorm.set(strippedNorm, [])
+          byNorm.get(strippedNorm).push(t)
         }
       }
     }
+    idx = { byStrict, byNorm }
     _royaltyTitleIndexCache.set(titlesIndex, idx)
   }
   return idx
@@ -1083,7 +1162,26 @@ function matchLineToTitles(line, titlesIndex, format) {
   const generic = matchesKnownGenericRoyaltyTitle(line.titleRaw, line.payeeName)
   if (generic) return { status: 'confirmed', candidates: [], confidence: `known-generic-bucket:${generic.note}` }
 
-  const byNorm = _royaltyTitleIndexFor(titlesIndex)
+  const { byStrict, byNorm } = _royaltyTitleIndexFor(titlesIndex)
+
+  // Strict pass first: match the line's title AS REPORTED against the
+  // catalog's title AS WRITTEN (no mix/version-suffix stripping on either
+  // side). Ported 2026-12-02 from cue sheets' matchCueToTitles(), which
+  // tries this before the stripped pass for the same reason it matters
+  // here: the live catalog contains distinct, real songs that differ only
+  // by a trailing tag-like word (e.g. "Thunder" vs "Thunder Drums"), so a
+  // royalty line that's a verbatim match for one of those two titles
+  // should resolve to it directly rather than being stripped down to a key
+  // both titles share and reported ambiguous. See
+  // handoff-2026-10-28-titles-usage-count-and-royalty-tracker-rebase.md
+  // for where this gap was first flagged.
+  const strictNorm = line.titleNormalizedStrict
+  if (strictNorm) {
+    const strictExact = byStrict.get(strictNorm) || []
+    if (strictExact.length === 1) return { status: 'matched', candidates: strictExact, confidence: 'exact-strict' }
+    if (strictExact.length > 1) return { status: 'ambiguous', candidates: strictExact, confidence: 'exact-strict-multiple' }
+  }
+
   const norm = line.titleNormalized
   if (norm) {
     const exact = byNorm.get(norm) || []
@@ -1107,6 +1205,65 @@ function matchLineToTitles(line, titlesIndex, format) {
       const withTheMatches = byNorm.get(withThe) || []
       if (withTheMatches.length === 1) return { status: 'matched', candidates: withTheMatches, confidence: 'exact-with-article' }
       if (withTheMatches.length > 1) return { status: 'ambiguous', candidates: withTheMatches, confidence: 'exact-with-article-multiple' }
+    }
+  }
+
+  // 2026-12-02: four more BMI-specific title-spelling/truncation quirks,
+  // verified against the FULL real catalog and the FULL real unmatched-
+  // line set via verify-unmatched-hypotheses-20261202.js before any of
+  // this was written (methodology: handoff-2026-10-28-titles-usage-count-
+  // and-royalty-tracker-rebase.md's H1/H2 pattern). Each transform below
+  // is tried in turn against the line's raw title; as soon as one
+  // produces a normTitle() that hits the catalog, the result is returned
+  // immediately -- exact-match only, never fuzzy, same posture as the
+  // with-article tier above. Scoped to royalty matching only, same
+  // reasoning as the with-article tier: real evidence from BMI
+  // statements specifically, zero evidence either way for the cue-sheet
+  // corpus, so NOT added to the shared normTitle() vocabulary in
+  // cue-sheet-import.js.
+  //   - ALTERNATE -> ALT: BMI spells out "ALTERNATE" where the shared
+  //     suffix vocabulary only recognizes "ALT". 27 of 45 affected
+  //     unmatched titles resolved uniquely (2,860 lines), 0 ambiguous.
+  //   - "NO LEAD" -> NOLEAD: BMI writes it as two words; vocabulary only
+  //     recognizes one-word "NOLEAD". 12 of 13 resolved uniquely (1,288
+  //     lines), 0 ambiguous.
+  //   - apostrophe-as-space: BMI replaces an apostrophe with a space
+  //     (same behavior already documented for episode matching in
+  //     royalty-episode-match.js) -- rejoins a trailing contraction-
+  //     shaped token (S/T/D/M/LL/RE/VE) back onto the previous word, same
+  //     as how the catalog's own apostrophe is stripped to nothing by
+  //     normTitle(). 25 of 41 resolved uniquely (1,583 lines); 1 title (4
+  //     lines) was a genuine catalog collision -- correctly falls through
+  //     to 'ambiguous' below, never guessed.
+  //   - trailing "MI" -> "MIX": looks like a field-width truncation in
+  //     BMI's title column. 4 of 8 resolved uniquely (600 lines), 0
+  //     ambiguous.
+  const ROYALTY_TITLE_TRANSFORMS = [
+    (raw) => /\bALTERNATE\b/i.test(raw) ? raw.replace(/\bALTERNATE\b/gi, 'ALT') : null,
+    (raw) => /\bNO\s+LEAD\b/i.test(raw) ? raw.replace(/\bNO\s+LEAD\b/gi, 'NOLEAD') : null,
+    (raw) => /([A-Za-z])\s+(S|T|D|M|LL|RE|VE)\b/.test(raw) ? raw.replace(/([A-Za-z])\s+(S|T|D|M|LL|RE|VE)\b/g, '$1$2') : null,
+    (raw) => /\bMI$/i.test((raw || '').trim()) ? (raw || '').trim().replace(/\bMI$/i, 'MIX') : null,
+  ]
+  for (const transform of ROYALTY_TITLE_TRANSFORMS) {
+    const transformed = transform(line.titleRaw || '')
+    if (transformed == null) continue
+    const tnorm = normTitle(transformed)
+    if (!tnorm || tnorm === norm) continue
+    const hits = byNorm.get(tnorm) || []
+    if (hits.length === 1) return { status: 'matched', candidates: hits, confidence: 'royalty-title-transform' }
+    if (hits.length > 1) return { status: 'ambiguous', candidates: hits, confidence: 'royalty-title-transform-multiple' }
+  }
+
+  // Tag-truncation tier (see _royaltyTagTruncationStrip's own comment
+  // above). Tried after the transforms above since it's a narrower,
+  // lower-probability case.
+  const tagStripped = _royaltyTagTruncationStrip(line.titleRaw)
+  if (tagStripped) {
+    const tagNorm = normTitle(tagStripped)
+    if (tagNorm && tagNorm !== norm) {
+      const tagHits = byNorm.get(tagNorm) || []
+      if (tagHits.length === 1) return { status: 'matched', candidates: tagHits, confidence: 'royalty-tag-truncation' }
+      if (tagHits.length > 1) return { status: 'ambiguous', candidates: tagHits, confidence: 'royalty-tag-truncation-multiple' }
     }
   }
 
