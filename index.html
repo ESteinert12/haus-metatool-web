@@ -358,6 +358,17 @@ body.dyslexic-font{letter-spacing:.02em}
 #atmos-crumbs button:hover,#atmos-crumbs button:focus-visible{background:rgba(255,255,255,.14);color:#fff}
 #atmos-crumbs .here{color:#fff;font-weight:700;padding:4px 2px}
 #atmos-crumbs .sep{opacity:.45}
+#atmos-nav-btn{all:unset;cursor:pointer;color:rgba(255,255,255,.85);font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;-webkit-app-region:no-drag;display:flex;align-items:center;gap:5px;margin-left:4px}
+#atmos-nav-btn:hover,#atmos-nav-btn:focus-visible,#atmos-nav-btn[aria-expanded="true"]{background:rgba(255,255,255,.14);color:#fff}
+#atmos-nav-menu{position:fixed;top:44px;width:260px;max-height:calc(100vh - 60px);overflow-y:auto;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:6px;z-index:400;-webkit-app-region:no-drag}
+#atmos-nav-menu[hidden]{display:none}
+#atmos-nav-menu .anm-group{padding:8px 9px 3px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3)}
+#atmos-nav-menu .anm-item{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;padding:7px 9px;font-size:13px;color:var(--text);border-radius:var(--radius-sm);cursor:pointer}
+#atmos-nav-menu .anm-item:hover,#atmos-nav-menu .anm-item:focus-visible{background:var(--bg2)}
+#atmos-nav-menu .anm-item.anm-active{background:var(--bg2);font-weight:700}
+#atmos-nav-menu .anm-item i{font-size:15px;color:var(--text3);flex-shrink:0}
+#atmos-nav-menu .anm-item span.anm-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atmos-nav-menu .anm-item .nav-badge{position:static;flex-shrink:0}
 #drag .sidebar-bottom{margin:0 0 0 auto;padding:0;border:0;display:flex;align-items:center;gap:14px;-webkit-app-region:no-drag}
 #drag .sidebar-bottom>div:first-child{padding:0!important}
 #drag .user-row{margin:0;padding:3px 6px}
@@ -408,6 +419,14 @@ body.dyslexic-font{letter-spacing:.02em}
 .al-stat i{font-size:20px;color:var(--grad-a)}
 .al-stat .v{font-family:var(--font-head);font-size:22px;font-weight:700;color:var(--ink);min-width:24px}
 .al-stat .l{font-size:12px;color:var(--text2);font-weight:600}
+.al-group-disabled{opacity:.55;cursor:default}
+.al-group-disabled:hover{transform:none;box-shadow:var(--shadow-md)}
+.al-notdesigned{margin-top:auto;font-size:11px;font-weight:700;opacity:.85}
+.al-bridge-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.al-bridge-label{font-size:11px;color:var(--text3);margin-right:2px}
+.al-bridge{all:unset;box-sizing:border-box;cursor:pointer;font-size:12px;font-weight:600;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text2);background:var(--bg3);display:inline-flex;align-items:center;gap:5px}
+.al-bridge i{font-size:13px;color:var(--text3)}
+.al-bridge:hover{background:var(--bg2)}
 
 /* ===== Group page (side panel + detail, same pattern as Cue Sheets) ===== */
 #section-group.active{display:flex;padding:0;overflow:hidden}
@@ -474,6 +493,10 @@ body.dyslexic-font{letter-spacing:.02em}
 
 <div id="drag">
   <nav id="atmos-crumbs" aria-label="Breadcrumb"></nav>
+  <button type="button" id="atmos-nav-btn" aria-haspopup="true" aria-expanded="false" aria-controls="atmos-nav-menu" title="Jump to any section">
+    <i class="ti ti-grid-dots" aria-hidden="true"></i> Menu
+  </button>
+  <div id="atmos-nav-menu" role="menu" aria-label="Jump to a section" hidden></div>
 </div>
 
 
@@ -548,7 +571,7 @@ body.dyslexic-font{letter-spacing:.02em}
   <div class="nav-item" data-section="assignments"><i class="ti ti-checklist"></i> Assignments</div>
 
   <div class="nav-section">Business</div>
-  <div class="nav-item" data-section="clients"><i class="ti ti-building-community"></i> CLIENTS</div>
+  <div class="nav-item" data-section="clients"><i class="ti ti-building-community"></i> Clients</div>
   <div class="nav-item" data-section="contacts"><i class="ti ti-users"></i> Contacts</div>
   <div class="nav-item" data-section="deals"><i class="ti ti-writing"></i> Deals</div>
   <div class="nav-item" data-admin-only data-section="finances"><i class="ti ti-report-money"></i> Finances</div>
@@ -1338,6 +1361,8 @@ body.dyslexic-font{letter-spacing:.02em}
     <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:0.5px solid var(--border);flex-shrink:0;background:#C0C9CD">
       <span style="font-size:15px;font-weight:600;color:#1a2226">Shows & Episodes</span>
       <span style="font-size:11px;color:#4b5a5e">Per-show episode breakdown: confirmed cues, $ earned, songs missing from royalty statements.</span>
+      <div style="flex:1"></div>
+      <button class="btn" id="shows-new-show-btn" onclick="openShowFormModal('new-show')" style="display:none"><i class="ti ti-plus"></i> New show</button>
     </div>
     <div style="display:flex;flex:1;overflow:hidden;min-height:0">
       <div style="width:280px;flex-shrink:0;border-right:0.5px solid var(--border);display:flex;flex-direction:column;overflow:hidden;background:#C0C9CD">
@@ -1348,6 +1373,26 @@ body.dyslexic-font{letter-spacing:.02em}
       </div>
       <div id="shows-detail" style="flex:1;overflow-y:auto;padding:20px 24px">
         <div style="color:var(--text3);font-size:13px">Select a show to view its episodes.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHOW / EPISODE FORM MODAL (added 2026-12-02 to wire Kyle's Cue Sheets
+       mockup's "+ New show" / "Edit show" / "+ New episode" buttons to the
+       real POST /api/shows, PATCH /api/shows/:id, POST /api/shows/:id/episodes
+       routes). One modal, body swapped per mode so it doesn't duplicate the
+       deal-modal's shell. Admin-only server-side regardless of what this
+       client shows. -->
+  <div id="show-form-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9000;align-items:center;justify-content:center" onclick="if(event.target===this)closeShowFormModal()">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:16px;width:480px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.4)">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border);flex-shrink:0">
+        <div style="font-size:16px;font-weight:700" id="show-form-title">New show</div>
+        <button onclick="closeShowFormModal()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;padding:4px 8px">×</button>
+      </div>
+      <div style="padding:20px 24px;overflow-y:auto;flex:1" id="show-form-body"></div>
+      <div style="padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0">
+        <button class="btn" onclick="closeShowFormModal()">Cancel</button>
+        <button class="btn btn-primary" id="show-form-save-btn" onclick="saveShowForm()">Save</button>
       </div>
     </div>
   </div>
@@ -10297,6 +10342,8 @@ async function loadShowsSection() {
     ...(unassignedRows || []).map(r => ({ kind: 'unassigned', program: r.program, name: r.program, episode_count: Number(r.episode_count) })),
   ]
   renderShowsSidebar(_allShowsRows)
+  const newShowBtn = document.getElementById('shows-new-show-btn')
+  if (newShowBtn) newShowBtn.style.display = currentUser?.role === 'admin' ? '' : 'none'
 }
 
 function renderShowsSidebar(rows) {
@@ -10391,9 +10438,12 @@ async function selectShow(idx) {
   renderShowDetail(row, episodes, titlesByEpisode, earningsBySku)
 }
 
+let _currentShowRow = null // set below; read by openShowFormModal('new-episode'|'edit-show')
+
 function renderShowDetail(row, episodes, titlesByEpisode, earningsBySku) {
   const detail = document.getElementById('shows-detail')
   if (!detail) return
+  _currentShowRow = row
   const isAdmin = currentUser?.role === 'admin'
 
   let totalConfirmedSongs = 0, totalEarned = 0, totalMissing = 0
@@ -10432,14 +10482,21 @@ function renderShowDetail(row, episodes, titlesByEpisode, earningsBySku) {
   }).join('')
 
   const header = `
-    <div style="margin-bottom:14px">
-      <div style="font-size:16px;font-weight:600;color:var(--text)">${esc(row.name || '(untitled)')}</div>
-      <div style="font-size:12px;color:var(--text3);margin-top:3px">
-        ${episodes.length} episode${episodes.length !== 1 ? 's' : ''} · ${totalConfirmedSongs} confirmed cue${totalConfirmedSongs !== 1 ? 's' : ''}
-        ${totalMissing ? ` · <span style="color:#c0392b;font-weight:600">${totalMissing} missing from royalty statements</span>` : (totalConfirmedSongs ? ' · none missing from royalty statements' : '')}
-        ${isAdmin ? ` · earned $${totalEarned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (confirmed, title-level)` : ''}
+    <div style="margin-bottom:14px;display:flex;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:16px;font-weight:600;color:var(--text)">${esc(row.name || '(untitled)')}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px">
+          ${episodes.length} episode${episodes.length !== 1 ? 's' : ''} · ${totalConfirmedSongs} confirmed cue${totalConfirmedSongs !== 1 ? 's' : ''}
+          ${totalMissing ? ` · <span style="color:#c0392b;font-weight:600">${totalMissing} missing from royalty statements</span>` : (totalConfirmedSongs ? ' · none missing from royalty statements' : '')}
+          ${isAdmin ? ` · earned $${totalEarned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (confirmed, title-level)` : ''}
+        </div>
+        ${row.kind === 'unassigned' ? `<div style="font-size:11px;color:#b8860b;margin-top:4px"><i class="ti ti-info-circle"></i> Not yet linked to a shows row -- run scripts/backfill-show-ids.js to merge spelling variants and enable show-level metadata.</div>` : ''}
       </div>
-      ${row.kind === 'unassigned' ? `<div style="font-size:11px;color:#b8860b;margin-top:4px"><i class="ti ti-info-circle"></i> Not yet linked to a shows row -- run scripts/backfill-show-ids.js to merge spelling variants and enable show-level metadata.</div>` : ''}
+      ${isAdmin && row.kind === 'show' ? `
+        <span style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn" style="font-size:11px;padding:4px 10px" onclick="openShowFormModal('new-episode')"><i class="ti ti-plus"></i> New episode</button>
+          <button class="btn" style="font-size:11px;padding:4px 10px" onclick="openShowFormModal('edit-show')">Edit show</button>
+        </span>` : ''}
     </div>`
 
   if (!episodes.length) {
@@ -10459,6 +10516,120 @@ function renderShowDetail(row, episodes, titlesByEpisode, earningsBySku) {
       </thead>
       <tbody>${episodeRows}</tbody>
     </table>`
+}
+
+// ── Show / episode create-edit modal (added 2026-12-02, wires Kyle's Cue
+// Sheets mockup's "+ New show" / "Edit show" / "+ New episode" to the real
+// POST /api/shows, PATCH /api/shows/:id, POST /api/shows/:id/episodes
+// routes -- all three admin-gated server-side regardless of what this
+// client shows or hides.) One modal, body swapped per mode. ─────────────────
+function openShowFormModal(mode) {
+  const titleEl = document.getElementById('show-form-title')
+  const body = document.getElementById('show-form-body')
+  const modal = document.getElementById('show-form-modal')
+  if (!titleEl || !body || !modal) return
+  modal.dataset.mode = mode
+  if (mode === 'new-show') {
+    titleEl.textContent = 'New show'
+    body.innerHTML = `
+      <label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Show name</label>
+      <input id="sf-name" class="form-input" style="width:100%;box-sizing:border-box;margin-bottom:14px" placeholder="e.g. Chopped">
+      <label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Other names it goes by on cue sheets <span style="font-weight:400;text-transform:none">(comma-separated)</span></label>
+      <input id="sf-aliases" class="form-input" style="width:100%;box-sizing:border-box;margin-bottom:14px" placeholder="CHOPPED, Chopped (US)">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div><label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Show code</label><input id="sf-code" class="form-input" style="width:100%;box-sizing:border-box" placeholder="AP8"></div>
+        <div><label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Network</label><input id="sf-network" class="form-input" style="width:100%;box-sizing:border-box"></div>
+        <div><label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Producer</label><input id="sf-producer" class="form-input" style="width:100%;box-sizing:border-box"></div>
+      </div>`
+  } else if (mode === 'edit-show') {
+    if (!_currentShowRow || _currentShowRow.kind !== 'show') return
+    titleEl.textContent = `Edit ${_currentShowRow.name}`
+    body.innerHTML = `
+      <label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Show name</label>
+      <input id="sf-name" class="form-input" style="width:100%;box-sizing:border-box;margin-bottom:8px" value="${esc(_currentShowRow.name || '')}">
+      <div style="font-size:12px;color:var(--text3)">Renaming keeps the old name as a match, so existing cue sheets stay linked.</div>`
+  } else if (mode === 'new-episode') {
+    if (!_currentShowRow || _currentShowRow.kind !== 'show') return
+    titleEl.textContent = `New episode of ${_currentShowRow.name}`
+    body.innerHTML = `
+      <label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Episode title <span style="font-weight:400;text-transform:none">(optional)</span></label>
+      <input id="sf-title" class="form-input" style="width:100%;box-sizing:border-box;margin-bottom:14px" placeholder="Episode title">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Season / episode</label><input id="sf-epnum" class="form-input" style="width:100%;box-sizing:border-box" placeholder="S01E01"></div>
+        <div><label style="display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Air date <span style="font-weight:400;text-transform:none">(optional)</span></label><input id="sf-airdate" type="date" class="form-input" style="width:100%;box-sizing:border-box"></div>
+      </div>
+      <div style="font-size:12px;color:var(--text3)">When a cue sheet for this episode is imported later, it fills in this episode instead of making a second one.</div>`
+  } else return
+  modal.style.display = 'flex'
+  setTimeout(() => document.getElementById('sf-name')?.focus() || document.getElementById('sf-title')?.focus(), 0)
+}
+
+function closeShowFormModal() {
+  const modal = document.getElementById('show-form-modal')
+  if (modal) modal.style.display = 'none'
+}
+
+async function saveShowForm() {
+  const mode = document.getElementById('show-form-modal')?.dataset.mode
+  const saveBtn = document.getElementById('show-form-save-btn')
+  const busy = async fn => { if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…' } try { await fn() } finally { if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save' } } }
+
+  if (mode === 'new-show') {
+    const name = document.getElementById('sf-name')?.value.trim()
+    if (!name) { toast('Give the show a name', 'error'); return }
+    const aliases = (document.getElementById('sf-aliases')?.value || '').split(',').map(a => a.trim()).filter(Boolean)
+    const code = document.getElementById('sf-code')?.value.trim()
+    const network = document.getElementById('sf-network')?.value.trim()
+    const producer = document.getElementById('sf-producer')?.value.trim()
+    await busy(async () => {
+      const r = await fetch('/api/shows', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, aliases, code: code || undefined, network: network || undefined, producer: producer || undefined })
+      }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
+      if (!r.ok) { toast(r.error || 'Could not save show', 'error'); return }
+      let msg = r.existed ? `${name} already existed — opened it` : 'Show created'
+      if (r.codeTaken) msg += ' (that show code is already taken by another show, so it was left as-is)'
+      if (r.aliasConflicts?.length) msg += ` · skipped names another show already uses: ${r.aliasConflicts.join(', ')}`
+      toast(msg, r.existed || r.codeTaken || r.aliasConflicts?.length ? 'info' : 'success')
+      closeShowFormModal()
+      await loadShowsSection()
+      const idx = _allShowsRows.findIndex(row => row.kind === 'show' && row.id === r.showId)
+      if (idx >= 0) selectShow(idx)
+    })
+  } else if (mode === 'edit-show') {
+    if (!_currentShowRow || _currentShowRow.kind !== 'show') return
+    const name = document.getElementById('sf-name')?.value.trim()
+    if (!name) { toast('Show name is required', 'error'); return }
+    await busy(async () => {
+      const r = await fetch(`/api/shows/${_currentShowRow.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
+      if (!r.ok) { toast(r.error || 'Could not save show', 'error'); return }
+      toast('Show saved', 'success')
+      closeShowFormModal()
+      await loadShowsSection()
+      const idx = _allShowsRows.findIndex(row => row.kind === 'show' && row.id === _currentShowRow.id)
+      if (idx >= 0) selectShow(idx)
+    })
+  } else if (mode === 'new-episode') {
+    if (!_currentShowRow || _currentShowRow.kind !== 'show') return
+    const episode_num = document.getElementById('sf-epnum')?.value.trim()
+    if (!episode_num) { toast('Add the season / episode number', 'error'); return }
+    const episode_title = document.getElementById('sf-title')?.value.trim()
+    const air_date = document.getElementById('sf-airdate')?.value
+    await busy(async () => {
+      const r = await fetch(`/api/shows/${_currentShowRow.id}/episodes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ episode_num, episode_title: episode_title || undefined, air_date: air_date || undefined })
+      }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }))
+      if (!r.ok) { toast(r.error || 'Could not add episode', 'error'); return }
+      toast(r.existed ? 'That episode already existed' : 'Episode added', r.existed ? 'info' : 'success')
+      closeShowFormModal()
+      const idx = _allShowsRows.findIndex(row => row.kind === 'show' && row.id === _currentShowRow.id)
+      if (idx >= 0) selectShow(idx)
+    })
+  }
 }
 
 // Jumps to the Cue Sheets tab and opens the specific sheet -- navigate()
@@ -19685,32 +19856,60 @@ function handleRefreshB2Cache() {
 <script src="./b2-missing-files-checker.js"></script>
 
 <script id="atmos-shell">
-/* ===== ATMOSPHERE shell (2026-12-02) =====================================
-   Today = launcher -> group page -> section. Wraps navigate() rather than
-   rewriting it, so every existing navigate('x') call and onSectionEnter
-   still run exactly as before. To change a section's palette, edit
-   ATMOS_SECTION_THEME; to move a section between groups, edit ATMOS_GROUPS. */
+/* ===== ATMOSPHERE shell (2026-12-02, flattened same day) =================
+   Today is now a flat 8-tile launcher (Home8.dc.html on Kyle's design
+   canvas): a tile with a real section (`id`) navigates straight there, no
+   group page in between. Wraps navigate() rather than rewriting it, so
+   every existing navigate('x') call and onSectionEnter still run exactly
+   as before. Sections with no tile of their own yet (Finish Queue, Needs
+   Eyeballs, Lot Migration, Composers, EBR, Shows, Files, and everything
+   under the not-yet-designed Communicate / Production / Business tiles)
+   are listed in BRIDGE_LINKS so nothing reachable before becomes
+   unreachable now -- that bridge row is scaffolding of mine, not part of
+   Kyle's design, until his mockups cover them. */
 ;(function () {
-  const ATMOS_GROUPS = {
-    communicate: { name: 'Communicate', icon: 'ti-messages', theme: 'sunset',
-      blurb: 'Email, Slack and the schedule in one place.',
-      items: ['inbox', 'slack', 'schedule'] },
-    collection: { name: 'The Collection', icon: 'ti-music', theme: 'ocean',
-      blurb: 'The catalog, intake, lots, the team, EBR, cue sheets and files.',
-      items: ['catalog', 'intake', 'finish', 'qa', 'lotmig', 'lots', 'composers', 'ebr', 'cuesheets', 'royalties', 'shows', 'files'] },
-    production: { name: 'Production', icon: 'ti-checklist', theme: 'berry',
-      blurb: 'Assignments and what is due.',
-      items: ['assignments'] },
-    business: { name: 'Business', icon: 'ti-briefcase', theme: 'orchid',
-      blurb: 'Clients, contacts, deals and the books.',
-      items: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
+  // Today's 8 tiles, in Home8.dc.html's order. `id` is the real section a
+  // tile opens directly; `grad` is the tile's own gradient straight out of
+  // Home8.dc.html -- NOT one of the 6 shared section palettes in
+  // #atmos-theme, since Kyle gave each tile its own three colors.
+  const TILES = [
+    { id: 'catalog', name: 'The Collection', grad: ['#3b3fa0', '#1596a9', '#e8714f'],
+      blurb: 'Browse, fix and build playlists from the whole catalog. Writers and splits live here too.', countKind: 'tracks' },
+    { id: 'intake', name: 'Intake', grad: ['#2f6fa8', '#17a3a0', '#7fc8a9'],
+      blurb: 'Intake · Finish Queue', countKind: 'badge' },
+    { id: 'lots', name: 'Lots', grad: ['#1d4f8f', '#3b3fa0', '#8e6bd1'],
+      blurb: 'Build, review, ship and register lots.', countKind: 'none' },
+    { id: 'shows', name: 'Cue Sheets', grad: ['#e8714f', '#f3a878', '#13a883'],
+      blurb: 'Shows, episodes and the cue sheets that list our music.', countKind: 'none' },
+    { id: 'royalties', name: 'Royalties', grad: ['#c6512f', '#e8a33d', '#0c7a60'],
+      blurb: 'Statements and what each track earned. Admin only.', countKind: 'label', countLabel: 'Admin' },
+    { id: null, name: 'Communicate', grad: ['#d6336c', '#e8a33d', '#0e8f82'],
+      blurb: 'Email · Slack · Schedule', bridge: ['inbox', 'slack', 'schedule'] },
+    { id: null, name: 'Production', grad: ['#7a2258', '#e2946b', '#1f8f5f'],
+      blurb: 'Assignments', bridge: ['assignments'] },
+    { id: null, name: 'Business', grad: ['#c6177e', '#6e2fc9', '#ff4fa3'],
+      blurb: 'Clients · Contacts · Deals · Finances · Password Resets', bridge: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
+  ]
+  // Sections not on a tile yet -- demoted to a plain link row under the
+  // tiles (see renderLauncher) instead of disappearing.
+  const BRIDGE_LINKS = ['finish', 'qa', 'lotmig', 'composers', 'ebr', 'cuesheets', 'files']
+    .concat(TILES.filter(t => !t.id).flatMap(t => t.bridge))
+
+  // Per-SECTION palette (applied via <html data-theme> on navigate) --
+  // distinct from a tile's own card gradient above. Six shared palettes
+  // live in #atmos-theme; anything not listed falls back to 'quiet'.
+  const ATMOS_SECTION_THEME = {
+    today: 'quiet', settings: 'quiet', shows: 'haus', royalties: 'haus',
+    catalog: 'ocean', intake: 'haus', lots: 'orchid',
+    inbox: 'sunset', slack: 'sunset', schedule: 'sunset', assignments: 'berry',
+    clients: 'orchid', contacts: 'orchid', deals: 'orchid', finances: 'orchid', 'reset-requests': 'orchid',
   }
-  // Gradient per theme for the Home group cards (mirrors --grad-a/b/c in #atmos-theme).
-  const THEME_GRAD = {
-    sunset: ['#d6336c', '#e8a33d', '#0e8f82'], ocean: ['#3b3fa0', '#1596a9', '#e8714f'],
-    berry: ['#7a2258', '#e2946b', '#1f8f5f'], orchid: ['#c6177e', '#6e2fc9', '#ff4fa3'],
-  }
-  const ATMOS_SECTION_THEME = { today: 'quiet', settings: 'quiet', cuesheets: 'haus', royalties: 'haus' }
+  const BRIDGE_LABEL_OVERRIDE = { qa: 'Needs Eyeballs' }
+
+  // Per-section one-line description, restored from the pre-flatten shell
+  // (2026-12-02) -- used as a hover tooltip on bridge-row pills, since
+  // those are a compact scaffolding row and have no detail pane of their
+  // own to show a blurb in.
   const ATMOS_DESC = {
     inbox: 'Your Gmail inbox, inside the app.',
     slack: 'Slack, inside the app.',
@@ -19734,112 +19933,149 @@ function handleRefreshB2Cache() {
     finances: 'Money in and out.',
     'reset-requests': 'Pending password reset requests.',
   }
-  const groupOf = {}
-  Object.entries(ATMOS_GROUPS).forEach(([g, d]) => d.items.forEach(s => { groupOf[s] = g }))
+
+  // Persistent nav menu (added 2026-12-08, Erik: "work on making the site
+  // more navigable" -- the flattened launcher is great from Today, but
+  // once you're inside a section the only way to another one was back to
+  // Today then a tile/bridge-link. This is a global dropdown, reachable
+  // from any section, not just Today). Grouped the same way Kyle's
+  // original 4-group launcher was (ATMOS_GROUPS, since replaced by the
+  // flat tiles above) -- that categorization still makes sense as a menu
+  // taxonomy even though Today itself no longer shows it.
+  const NAV_MENU_GROUPS = [
+    { name: 'The Collection', items: ['catalog', 'intake', 'finish', 'qa', 'lotmig', 'lots', 'composers', 'ebr', 'cuesheets', 'royalties', 'shows', 'files'] },
+    { name: 'Communicate', items: ['inbox', 'slack', 'schedule'] },
+    { name: 'Production', items: ['assignments'] },
+    { name: 'Business', items: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
+  ]
 
   const navEl = s => document.querySelector(`#sidebar .nav-item[data-section="${s}"]`)
   const visible = s => { const el = navEl(s); return !!el && el.style.display !== 'none' }
-  const label = s => { const el = navEl(s); return el ? el.childNodes[1]?.textContent.trim() || s : (SECTION_TITLES[s] || s) }
+  const label = s => { const el = navEl(s); return el ? (BRIDGE_LABEL_OVERRIDE[s] || el.childNodes[1]?.textContent.trim() || s) : (SECTION_TITLES[s] || s) }
   const icon = s => navEl(s)?.querySelector('i')?.className || 'ti ti-point'
   const badge = s => { const b = navEl(s)?.querySelector('.nav-badge'); return b && b.style.display !== 'none' && b.textContent.trim() ? b.textContent.trim() : '' }
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-
-  let currentGroup = null, groupPick = null
 
   function setTheme(t) { document.documentElement.dataset.theme = t || 'ocean' }
 
   function renderCrumbs(id) {
     const c = document.getElementById('atmos-crumbs'); if (!c) return
-    const parts = []
-    if (id !== 'today') parts.push('<button type="button" data-go="today">← Today</button>')
-    const g = id === 'group' ? currentGroup : groupOf[id]
-    if (id === 'group') parts.push(`<span class="sep">/</span><span class="here">${esc(ATMOS_GROUPS[g].name)}</span>`)
-    else if (g) parts.push(`<span class="sep">/</span><button type="button" data-group="${g}">${esc(ATMOS_GROUPS[g].name)}</button><span class="sep">/</span><span class="here">${esc(label(id))}</span>`)
-    else parts.push(`${id !== 'today' ? '<span class="sep">/</span>' : ''}<span class="here">${esc(id === 'today' ? 'Today' : (SECTION_TITLES[id] || id))}</span>`)
-    c.innerHTML = parts.join('')
+    if (id === 'today') { c.innerHTML = '<span class="here">Today</span>'; return }
+    c.innerHTML = '<button type="button" data-go="today">← Today</button><span class="sep">/</span>' +
+      `<span class="here">${esc(SECTION_TITLES[id] || label(id))}</span>`
   }
 
-  function renderGroup() {
-    const d = ATMOS_GROUPS[currentGroup]; if (!d) return
-    const items = d.items.filter(visible)
-    if (!items.includes(groupPick)) groupPick = items[0] || null
-    const side = document.getElementById('ag-side')
-    // Park the draft-lot picker before re-rendering so innerHTML never destroys it.
-    const park = document.getElementById('atmos-park') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'atmos-park', hidden: true })
-    const pk = document.getElementById('lot-portal-picker'); if (pk) park.appendChild(pk)
-    side.innerHTML = `<div class="ag-head">${esc(d.name)}</div>` + items.map(s => {
-      const b = badge(s)
-      return `<button type="button" class="ag-item${s === groupPick ? ' active' : ''}" data-pick="${s}"><i class="${icon(s)}" aria-hidden="true"></i>${esc(label(s))}${b ? `<span class="nav-badge">${esc(b)}</span>` : ''}</button>`
-    }).join('')
-    // Draft-lot picker used to live in the sidebar; it belongs to The Collection now.
-    const picker = document.getElementById('lot-portal-picker')
-    if (picker && currentGroup === 'collection') {
-      const box = document.createElement('div'); box.className = 'ag-extra'
-      box.innerHTML = '<label for="lot-portal-picker">Review a draft lot</label>'
-      box.appendChild(picker); side.appendChild(box)
-    }
-    const det = document.getElementById('ag-detail')
-    if (!groupPick) { det.innerHTML = '<div class="ag-empty">Nothing in this group is available to your account.</div>'; return }
-    const b = badge(groupPick)
-    det.innerHTML = `<h2><i class="${icon(groupPick)}" aria-hidden="true"></i>${esc(label(groupPick))}</h2>
-      <p>${esc(ATMOS_DESC[groupPick] || '')}${b ? ` <span class="pill amber">${esc(b)} waiting</span>` : ''}</p>
-      <button type="button" class="btn primary ag-open" data-go="${groupPick}">Open ${esc(label(groupPick))} →</button>`
+  function tileCount(t) {
+    if (t.countKind === 'label') return t.countLabel
+    if (t.countKind === 'tracks') return (typeof allTracks !== 'undefined' && allTracks.length) ? allTracks.length.toLocaleString() + ' songs' : ''
+    if (t.countKind === 'badge') return badge(t.id)
+    return ''
   }
 
   function renderLauncher() {
     const host = document.getElementById('atmos-launcher'); if (!host) return
     const h = new Date().getHours()
     const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-    const groups = Object.entries(ATMOS_GROUPS).map(([g, d]) => {
-      const n = d.items.filter(visible).length
-      if (!n) return ''
-      return `<button type="button" class="al-group" data-group="${g}" data-theme-preview="${d.theme}"><span class="al-count">${n}</span><i class="ti ${d.icon}" aria-hidden="true"></i><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small></button>`
+    const tiles = TILES.filter(t => !t.id || visible(t.id)).map(t => {
+      const n = tileCount(t)
+      const inner = `<span style="display:flex;align-items:center;gap:8px"><b style="font-family:'Playfair Display',serif;font-size:20px">${esc(t.name)}</b>${n ? `<span class="al-count">${esc(n)}</span>` : ''}</span><span style="font-size:13px;line-height:1.45">${esc(t.blurb)}</span>`
+      if (t.id) return `<a href="#" class="al-group" data-go="${t.id}" data-grad="${t.grad.join(',')}">${inner}</a>`
+      return `<div class="al-group al-group-disabled" data-grad="${t.grad.join(',')}">${inner}<span class="al-notdesigned">Screen not designed yet</span></div>`
     }).join('')
     const stat = (s, ic, l) => visible(s) ? `<button type="button" class="al-stat" data-go="${s}"><i class="ti ${ic}" aria-hidden="true"></i><span class="v">${esc(badge(s) || '—')}</span><span class="l">${esc(l)}</span></button>` : ''
+    const bridge = BRIDGE_LINKS.filter(visible).map(s => `<button type="button" class="al-bridge" data-go="${s}"${ATMOS_DESC[s] ? ` title="${esc(ATMOS_DESC[s])}"` : ''}><i class="${esc(icon(s))}" aria-hidden="true"></i>${esc(label(s))}${badge(s) ? ` <span class="nav-badge">${esc(badge(s))}</span>` : ''}</button>`).join('')
     host.innerHTML = `<div class="al-hello"><h2>${hello}</h2><span>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span></div>
-      <div class="al-groups">${groups}</div>
-      <div class="al-stats">${stat('qa', 'ti-alert-triangle', 'Needs Eyeballs')}${stat('finish', 'ti-clock-edit', 'Finish Queue')}${stat('intake', 'ti-inbox', 'In intake')}${stat('cuesheets', 'ti-music-check', 'Cue Sheets')}</div>`
-    // Group cards wear their own group's colours, not Today's.
-    host.querySelectorAll('.al-group').forEach(el => {
-      const [ga, gb, gc] = THEME_GRAD[el.dataset.themePreview] || THEME_GRAD.ocean
+      <div class="al-groups">${tiles}</div>
+      <div class="al-stats">${stat('qa', 'ti-alert-triangle', 'Needs Eyeballs')}${stat('finish', 'ti-clock-edit', 'Finish Queue')}${stat('intake', 'ti-inbox', 'In intake')}${stat('cuesheets', 'ti-music-check', 'Cue Sheets')}</div>
+      ${bridge ? `<div class="al-bridge-row"><span class="al-bridge-label">Not on a tile yet:</span>${bridge}</div>` : ''}`
+    host.querySelectorAll('.al-group[data-grad]').forEach(el => {
+      const [ga, gb, gc] = el.dataset.grad.split(',')
       el.style.background = `linear-gradient(130deg,${ga},${gb} 60%,${gc} 125%)`
     })
+  }
+
+  function renderNavMenu() {
+    const host = document.getElementById('atmos-nav-menu'); if (!host) return
+    const cs = typeof currentSection !== 'undefined' ? currentSection : ''
+    const row = (s, lbl, ic) => `<button type="button" class="anm-item${cs === s ? ' anm-active' : ''}" data-go="${s}" role="menuitem"><i class="${ic}" aria-hidden="true"></i><span class="anm-label">${esc(lbl)}</span>${badge(s) ? `<span class="nav-badge">${esc(badge(s))}</span>` : ''}</button>`
+    const today = row('today', 'Today', 'ti ti-layout-dashboard')
+    const groups = NAV_MENU_GROUPS.map(g => {
+      const items = g.items.filter(visible)
+      if (!items.length) return ''
+      return `<div class="anm-group">${esc(g.name)}</div>` + items.map(s => row(s, label(s), icon(s))).join('')
+    }).join('')
+    host.innerHTML = today + groups
+  }
+
+  function openNavMenu() {
+    const host = document.getElementById('atmos-nav-menu'), btn = document.getElementById('atmos-nav-btn')
+    if (!host || !btn) return
+    renderNavMenu()
+    host.hidden = false
+    btn.setAttribute('aria-expanded', 'true')
+    // Anchored under the button via JS, not a fixed CSS left -- the
+    // breadcrumb text before it (and so the button's own position)
+    // varies in width by section.
+    const r = btn.getBoundingClientRect()
+    host.style.left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - 272)) + 'px'
+  }
+  function closeNavMenu() {
+    const host = document.getElementById('atmos-nav-menu'), btn = document.getElementById('atmos-nav-btn')
+    if (!host || !btn) return
+    host.hidden = true
+    btn.setAttribute('aria-expanded', 'false')
   }
 
   // ---- wrap navigate() ----
   const _origNavigate = window.navigate
   window.navigate = navigate = function (id) {
-    if (id !== 'group' && groupOf[id]) currentGroup = groupOf[id]
-    setTheme(id === 'group' ? ATMOS_GROUPS[currentGroup]?.theme : (ATMOS_SECTION_THEME[id] || ATMOS_GROUPS[groupOf[id]]?.theme || 'quiet'))
+    setTheme(ATMOS_SECTION_THEME[id] || 'quiet')
     _origNavigate(id)
-    if (id === 'group') {
-      document.getElementById('topbar-title').textContent = ATMOS_GROUPS[currentGroup]?.name || ''
-      renderGroup()
-    }
     if (id === 'today') renderLauncher()
     renderCrumbs(id)
   }
   const atmosNavigate = window.navigate
-  function goGroup(g, pick) { currentGroup = g; groupPick = pick || null; atmosNavigate('group') }
 
-  // ---- one click handler for every launcher / group / crumb button ----
+  // ---- one click handler for every launcher / crumb / nav-menu button ----
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-go],[data-group],[data-pick]'); if (!t) return
-    if (t.closest('#sidebar')) return
-    if (t.dataset.pick) { groupPick = t.dataset.pick; renderGroup(); return }
-    if (t.dataset.group) { goGroup(t.dataset.group); return }
-    if (t.dataset.go) atmosNavigate(t.dataset.go)
+    if (e.target.closest('#atmos-nav-btn')) {
+      const host = document.getElementById('atmos-nav-menu')
+      if (host?.hidden) openNavMenu(); else closeNavMenu()
+      return
+    }
+    const t = e.target.closest('[data-go]')
+    if (t) {
+      if (t.closest('#sidebar')) return
+      e.preventDefault()
+      closeNavMenu()
+      atmosNavigate(t.dataset.go)
+      return
+    }
+    if (!e.target.closest('#atmos-nav-menu')) closeNavMenu()
   })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNavMenu() })
 
   // ---- move DB status + account from the old sidebar into the title bar ----
   const drag = document.getElementById('drag'), bottom = document.querySelector('#sidebar .sidebar-bottom')
   if (drag && bottom) drag.appendChild(bottom)
 
+  // ---- the draft-lot picker used to live in the sidebar, then in the old
+  // Collection group page; with no group page it moves into the real
+  // Collection (Catalog) section, next to its own search bar. ----
+  const picker = document.getElementById('lot-portal-picker')
+  const catalogBar = document.querySelector('#section-catalog .search-bar')
+  if (picker && catalogBar) {
+    const wrap = document.createElement('span')
+    wrap.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);margin-left:8px'
+    wrap.innerHTML = '<label for="lot-portal-picker" style="white-space:nowrap">Review a draft lot</label>'
+    wrap.appendChild(picker)
+    catalogBar.appendChild(wrap)
+  }
+
   // ---- keep launcher counts live as badges update ----
   const mo = new MutationObserver(() => {
     const cs = typeof currentSection !== 'undefined' ? currentSection : ''
     if (cs === 'today') renderLauncher()
-    if (cs === 'group') renderGroup()
   })
   document.querySelectorAll('#sidebar .nav-badge, #sidebar .nav-item[data-admin-only]').forEach(b => mo.observe(b, { attributes: true, childList: true, characterData: true, subtree: true }))
 
