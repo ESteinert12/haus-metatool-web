@@ -332,7 +332,16 @@ app.use('/api', (req, res, next) => {
                          (req.path === '/cue-sheets' || req.path.startsWith('/cue-sheets/'))
   // Password-reset review queue: admin-only, same reasoning (carries a :id param).
   const isResetAdminRoute = req.path.startsWith('/admin/reset-requests')
-  if ((ADMIN_ROUTES.includes(sig) || isRoyaltyRoute || isCueSheetDeleteRoute || isResetAdminRoute) && req.session.user.role !== 'admin') {
+  // Shows management (create/rename a show, add a hand-made episode): admin-
+  // only, same reasoning as the royalty tracker/cue-sheet deletes above --
+  // renaming or recoding a show ripples into cue-sheet and royalty episode
+  // matching project-wide, so a non-admin account shouldn't be able to do it
+  // unsupervised. Prefix-matched because PATCH /shows/:id and
+  // POST /shows/:id/episodes carry an :id param; GET-ing the existing Shows
+  // section still goes through /api/pg/query like everything else, so this
+  // doesn't touch that read path.
+  const isShowAdminRoute = req.path === '/shows' || req.path.startsWith('/shows/')
+  if ((ADMIN_ROUTES.includes(sig) || isRoyaltyRoute || isCueSheetDeleteRoute || isResetAdminRoute || isShowAdminRoute) && req.session.user.role !== 'admin') {
     console.warn(`[authz] ${req.session.user.username} denied ${sig} (role=${req.session.user.role})`)
     return res.status(403).json({ ok: false, error: 'Admin only' })
   }
@@ -9202,7 +9211,9 @@ app.post('/api/shows/:id/episodes', async (req, res) => {
   if (!pgPool) return res.json({ ok: false, error: 'DB not connected' })
   try {
     const showId = parseInt(req.params.id, 10)
-    const episodeNum = String(req.body?.episode_num || '').trim()
+    // != null (not || '') so a literal episode_num of 0 isn't treated as
+    // missing -- episode_num is TEXT, and "0" is a real value some shows use.
+    const episodeNum = String(req.body?.episode_num != null ? req.body.episode_num : '').trim()
     if (!showId || !episodeNum) return res.json({ ok: false, error: 'show id and episode_num are required' })
     const show = await pgPool.query(`SELECT name FROM shows WHERE id = $1`, [showId])
     if (!show.rows.length) return res.json({ ok: false, error: 'show not found' })
@@ -9221,9 +9232,22 @@ app.post('/api/shows/:id/episodes', async (req, res) => {
       [show.rows[0].name, title, episodeNum, airDate, showId]
     )
     if (ins.rows.length) return res.json({ ok: true, episodeId: ins.rows[0].id, existed: false })
-    const prior = await pgPool.query(`SELECT id FROM episodes WHERE program = $1 AND episode_num = $2`, [show.rows[0].name, episodeNum])
-    await pgPool.query(`UPDATE episodes SET show_id = $1 WHERE id = $2 AND show_id IS NULL`, [showId, prior.rows[0].id])
-    res.json({ ok: true, episodeId: prior.rows[0].id, existed: true })
+    const prior = await pgPool.query(`SELECT id, show_id FROM episodes WHERE program = $1 AND episode_num = $2`, [show.rows[0].name, episodeNum])
+    if (!prior.rows.length) return res.json({ ok: false, error: 'insert conflicted but no matching row was found (unexpected)' })
+    const priorRow = prior.rows[0]
+    // The conflicting row may already belong to a DIFFERENT show (two shows
+    // sharing display-name text is possible -- shows.name has no UNIQUE
+    // constraint). Silently reporting ok:true there would be the same shape
+    // of bug as the ILIKE-fallback silent mismatch fixed 2026-12-02 (see
+    // claude/handoff-2026-12-02-orphan-episode-titles-import-and-matching-explainer.md)
+    // -- so surface it instead of guessing.
+    if (priorRow.show_id != null && priorRow.show_id !== showId) {
+      return res.json({ ok: false, error: 'an episode with this title and number already exists under a different show', episodeId: priorRow.id, actualShowId: priorRow.show_id })
+    }
+    if (priorRow.show_id == null) {
+      await pgPool.query(`UPDATE episodes SET show_id = $1 WHERE id = $2 AND show_id IS NULL`, [showId, priorRow.id])
+    }
+    res.json({ ok: true, episodeId: priorRow.id, existed: true })
   } catch (e) { res.json({ ok: false, error: e.message }) }
 })
 
