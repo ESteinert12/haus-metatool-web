@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HAUS Workspace</title>
+<link rel="icon" type="image/svg+xml" href="assets/atmosphere-favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="shortcut icon" href="assets/favicon.ico">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
@@ -21,8 +25,10 @@
   --sidebar:220px;
   --muted:var(--text3);
 }
-body{font-family:'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;padding-top:38px}
-#drag{position:fixed;top:0;left:0;right:0;height:38px;-webkit-app-region:drag;background:#0b2a5b;border-bottom:none;display:flex;align-items:center;padding-left:76px;gap:10px;z-index:100}
+body{font-family:'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;padding-top:76px}
+#drag{position:fixed;top:0;left:0;right:0;height:76px;-webkit-app-region:drag;background:#0b2a5b;border-bottom:none;display:flex;align-items:center;padding-left:16px;gap:10px;z-index:100}
+html.is-electron #drag{padding-left:76px}
+#atmos-logo{display:block;height:68px;width:auto;flex-shrink:0;margin-right:14px;user-select:none;-webkit-user-drag:none}
 #drag-title{font-size:12px;font-weight:500;color:var(--text2)}
 
 /* Sidebar */
@@ -126,7 +132,7 @@ webview{flex:1;border:none}
 .search-bar input::placeholder{color:var(--text3)}
 
 /* File browser */
-.file-browser{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:calc(100vh - 140px)}
+.file-browser{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:calc(100vh - 178px)}
 .file-pane{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
 .file-pane-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:0.5px solid var(--border);background:var(--bg2)}
 .file-pane-title{font-size:12px;font-weight:600;color:var(--text)}
@@ -159,7 +165,7 @@ webview{flex:1;border:none}
 .cal-day.other-month{color:var(--text3);opacity:0.5}
 
 /* Deals kanban */
-.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;height:calc(100vh - 140px)}
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;height:calc(100vh - 178px)}
 .kanban-col{min-width:220px;flex-shrink:0}
 .kanban-col-header{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;padding:0 0 10px;display:flex;align-items:center;gap:6px}
 .kanban-count{background:var(--bg2);color:var(--text2);font-size:10px;padding:1px 6px;border-radius:10px}
@@ -201,7 +207,7 @@ webview{flex:1;border:none}
 ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
 
 /* Catalog track list */
-.track-layout{display:grid;grid-template-columns:1fr 220px;gap:8px;height:calc(100vh - 140px);width:100%;max-width:100%}
+.track-layout{display:grid;grid-template-columns:1fr 220px;gap:8px;height:calc(100vh - 178px);width:100%;max-width:100%}
 .track-list{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
 .track-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:0.5px solid var(--border);cursor:pointer;background:#fff}
 .track-item:hover{background:#f0f7f2}
@@ -214,7 +220,7 @@ webview{flex:1;border:none}
 .track-meta{font-size:11px;color:#6F9276;font-weight:600;margin-top:1px}
 .track-desc{font-size:11px;color:var(--text3);margin-top:2px;opacity:0.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;font-style:italic}
 .track-key{font-size:11px;font-weight:600;color:var(--blue-text);background:var(--blue-bg);padding:2px 6px;border-radius:4px;flex-shrink:0}
-.track-detail{background:#C0C9CD;border:0.5px solid rgba(0,0,0,0.1);border-radius:var(--radius);padding:20px;overflow-y:auto;max-height:calc(100vh - 100px);flex:1}
+.track-detail{background:#C0C9CD;border:0.5px solid rgba(0,0,0,0.1);border-radius:var(--radius);padding:20px;overflow-y:auto;max-height:calc(100vh - 138px);flex:1}
 .track-detail-title{font-size:18px;font-weight:600;color:#0b2a5b;margin-bottom:4px}
 .track-detail-sub{font-size:13px;color:#3a4f56;margin-bottom:16px}
 .detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:13px}
@@ -247,7 +253,7 @@ webview{flex:1;border:none}
 .assign-tab{background:none;border:none;padding:5px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;font-family:inherit}
 .assign-tab:hover{color:var(--text)}
 .assign-tab.active{background:var(--bg3);color:var(--text);box-shadow:0 0.5px 2px rgba(0,0,0,0.08)}
-.assign-layout{display:grid;grid-template-columns:1fr 340px;gap:14px;height:calc(100vh - 148px)}
+.assign-layout{display:grid;grid-template-columns:1fr 340px;gap:14px;height:calc(100vh - 186px)}
 .assign-list{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);overflow-y:auto}
 .assign-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:0.5px solid var(--border);cursor:pointer}
 .assign-row:last-child{border-bottom:none}
@@ -354,7 +360,7 @@ body.dyslexic-font{letter-spacing:.02em}
   radial-gradient(800px 420px at 100% 0%,color-mix(in srgb,var(--grad-c) 10%,transparent),transparent 55%),var(--bg)}
 
 /* Title bar = app chrome: breadcrumb back-links + DB status + account */
-#drag{background:color-mix(in srgb,var(--grad-a) 45%,#0c1220);box-shadow:0 1px 0 rgba(255,255,255,.06);padding-right:12px;transition:background .25s}
+#drag{background:#0b2a5b;box-shadow:0 1px 0 rgba(255,255,255,.06);padding-right:12px}
 #atmos-crumbs{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.7);-webkit-app-region:no-drag;min-width:0}
 #atmos-crumbs button{all:unset;cursor:pointer;color:rgba(255,255,255,.85);font-weight:600;padding:4px 7px;border-radius:6px}
 #atmos-crumbs button:hover,#atmos-crumbs button:focus-visible{background:rgba(255,255,255,.14);color:#fff}
@@ -362,7 +368,7 @@ body.dyslexic-font{letter-spacing:.02em}
 #atmos-crumbs .sep{opacity:.45}
 #atmos-nav-btn{all:unset;cursor:pointer;color:rgba(255,255,255,.85);font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;-webkit-app-region:no-drag;display:flex;align-items:center;gap:5px;margin-left:4px}
 #atmos-nav-btn:hover,#atmos-nav-btn:focus-visible,#atmos-nav-btn[aria-expanded="true"]{background:rgba(255,255,255,.14);color:#fff}
-#atmos-nav-menu{position:fixed;top:44px;width:260px;max-height:calc(100vh - 60px);overflow-y:auto;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:6px;z-index:400;-webkit-app-region:no-drag}
+#atmos-nav-menu{position:fixed;top:82px;width:260px;max-height:calc(100vh - 98px);overflow-y:auto;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:6px;z-index:400;-webkit-app-region:no-drag}
 #atmos-nav-menu[hidden]{display:none}
 #atmos-nav-menu .anm-group{padding:8px 9px 3px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3)}
 #atmos-nav-menu .anm-item{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;padding:7px 9px;font-size:13px;color:var(--text);border-radius:var(--radius-sm);cursor:pointer}
@@ -494,6 +500,8 @@ body.dyslexic-font{letter-spacing:.02em}
 </div>
 
 <div id="drag">
+  <img id="atmos-logo" src="assets/atmosphere-logo-bar.svg" alt="Atmosphere" />
+  <script>if(/Electron/i.test(navigator.userAgent))document.documentElement.classList.add('is-electron')</script>
   <nav id="atmos-crumbs" aria-label="Breadcrumb"></nav>
   <button type="button" id="atmos-nav-btn" aria-haspopup="true" aria-expanded="false" aria-controls="atmos-nav-menu" title="Jump to any section">
     <i class="ti ti-grid-dots" aria-hidden="true"></i> Menu
@@ -12914,7 +12922,7 @@ async function cleanupStagingDupes() {
         </button>
       </div>
     </div>
-    <div style="overflow:auto;max-height:calc(100vh - 200px)">
+    <div style="overflow:auto;max-height:calc(100vh - 238px)">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead>
           <tr style="background:var(--bg2);font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)">
