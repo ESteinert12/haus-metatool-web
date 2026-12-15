@@ -91,6 +91,19 @@ html.is-electron #drag{padding-left:76px}
 #section-catalog.active{display:flex;flex-direction:column;overflow:hidden}
 #section-lots.active{display:flex;flex-direction:column;overflow:hidden}
 #section-ebr.active{display:flex;flex-direction:column;overflow:hidden}
+/* EBR sub-nav cards (2026-12-15, replacing the old flat gray sidebar list) */
+.ebr-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 18px 4px}
+.ebr-card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:var(--radius);color:#fff;box-shadow:var(--shadow-md);transition:transform .14s,box-shadow .18s,outline-color .12s}
+.ebr-card::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 55%);pointer-events:none}
+.ebr-card:hover,.ebr-card:focus-visible{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.ebr-card i{font-size:22px}
+.ebr-card b{font-family:var(--font-head);font-size:16px;font-weight:700}
+.ebr-card small{font-size:12px;line-height:1.4;color:rgba(255,255,255,.9)}
+.ebr-card.active-ebr-tab{outline:3px solid rgba(255,255,255,.85);outline-offset:-3px}
+.ebr-card-export{background:linear-gradient(130deg,#1d4f8f,#3b3fa0 60%,#17a3a0 125%)}
+.ebr-card-ack{background:linear-gradient(130deg,#c6512f,#e8a33d 60%,#b87c1f 125%)}
+.ebr-card-gap{background:linear-gradient(130deg,#7a2258,#c6177e 60%,#e8294f 125%)}
+.ebr-card-dot{position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
 #section-cuesheets.active{display:flex;flex-direction:column;overflow:hidden}
 #section-royalties.active{display:flex;flex-direction:column;overflow:hidden}
 #section-shows.active{display:flex;flex-direction:column;overflow:hidden}
@@ -1202,31 +1215,34 @@ body.dyslexic-font{letter-spacing:.02em}
       <span style="font-size:15px;font-weight:600;color:#1a2226">EBR</span>
       <span style="font-size:11px;color:#4b5a5e">MusicMark batch registration (ASCAP / BMI / SOCAN). SESAC titles are flagged and excluded — handle those separately.</span>
     </div>
-    <div style="display:flex;flex:1;overflow:hidden;min-height:0">
-      <!-- Sidebar: Export / Acknowledgments -->
-      <div style="width:220px;flex-shrink:0;border-right:0.5px solid var(--border);display:flex;flex-direction:column;overflow:hidden;background:#C0C9CD">
-        <div id="ebr-tab-btn-export" class="ebr-tab-row active-ebr-tab" onclick="ebrSwitchTab('export')"
-          style="display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;border-bottom:0.5px solid rgba(0,0,0,0.08);transition:background .1s,color .1s;background:#E7F0EA;color:#1a1a1a">
-          <i class="ti ti-file-spreadsheet" style="font-size:15px"></i>
-          <span style="font-size:13px;font-weight:500;flex:1">Export</span>
-          <span id="ebr-tab-export-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:#c0392b;flex-shrink:0"></span>
+    <div style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0">
+      <!-- Sub-nav: Export / Acknowledgments / Missing Registrations, as
+           colored cards (2026-12-15, replacing the old flat gray sidebar
+           list -- same ids/classes/onclicks so ebrSwitchTab/ebrSetTabDot/
+           ebrWireTabHover keep working unchanged). -->
+      <div class="ebr-cards">
+        <div id="ebr-tab-btn-export" class="ebr-tab-row ebr-card ebr-card-export active-ebr-tab" onclick="ebrSwitchTab('export')">
+          <span id="ebr-tab-export-dot" class="ebr-card-dot" style="display:none"></span>
+          <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>
+          <b>Export</b>
+          <small>Build and download a new EBR registration file.</small>
         </div>
-        <div id="ebr-tab-btn-ack" class="ebr-tab-row" onclick="ebrSwitchTab('ack')"
-          style="display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;border-bottom:0.5px solid rgba(0,0,0,0.08);transition:background .1s,color .1s">
-          <i class="ti ti-tools" style="font-size:15px"></i>
-          <span style="font-size:13px;font-weight:500;flex:1">Acknowledgments &amp; Fix-It</span>
-          <span id="ebr-tab-ack-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:#c0392b;flex-shrink:0"></span>
+        <div id="ebr-tab-btn-ack" class="ebr-tab-row ebr-card ebr-card-ack" onclick="ebrSwitchTab('ack')">
+          <span id="ebr-tab-ack-dot" class="ebr-card-dot" style="display:none"></span>
+          <i class="ti ti-tools" aria-hidden="true"></i>
+          <b>Acknowledgments &amp; Fix-It</b>
+          <small>Import MusicMark's response, fix rejections, re-register.</small>
         </div>
-        <div id="ebr-tab-btn-gap" class="ebr-tab-row" onclick="ebrSwitchTab('gap')"
-          style="display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;border-bottom:0.5px solid rgba(0,0,0,0.08);transition:background .1s,color .1s">
-          <i class="ti ti-alert-triangle" style="font-size:15px"></i>
-          <span style="font-size:13px;font-weight:500;flex:1">Missing Registrations</span>
-          <span id="ebr-tab-gap-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:#c0392b;flex-shrink:0"></span>
+        <div id="ebr-tab-btn-gap" class="ebr-tab-row ebr-card ebr-card-gap" onclick="ebrSwitchTab('gap')">
+          <span id="ebr-tab-gap-dot" class="ebr-card-dot" style="display:none"></span>
+          <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+          <b>Missing Registrations</b>
+          <small>Titles with no confirmed ASCAP, BMI or SESAC registration.</small>
         </div>
       </div>
 
       <!-- Detail panel -->
-      <div id="ebr-detail" style="flex:1;overflow-y:auto;padding:20px 24px">
+      <div id="ebr-detail" style="flex:1;overflow-y:auto;padding:4px 24px 20px">
         <!-- Export panel -->
         <div id="ebr-tab-content-export">
           <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;padding:12px;background:var(--bg2);border-radius:8px">
@@ -9026,11 +9042,10 @@ function ebrSwitchTab(tab) {
     const content = document.getElementById(`ebr-tab-content-${t}`)
     const active = t === tab
     if (content) content.style.display = active ? '' : 'none'
-    if (row) {
-      row.classList.toggle('active-ebr-tab', active)
-      row.style.background = active ? '#E7F0EA' : ''
-      row.style.color = active ? '#1a1a1a' : ''
-    }
+    // Active state is pure CSS now (.ebr-card.active-ebr-tab) -- each card
+    // keeps its own gradient (ebr-card-export/ack/gap), so no inline
+    // background/color override here (2026-12-15 card restyle).
+    if (row) row.classList.toggle('active-ebr-tab', active)
   })
   if (tab === 'gap' && !ebrGapState.loaded) {
     ebrGapState.loaded = true
@@ -9107,17 +9122,10 @@ async function ebrLoadStems(skuRoots) {
   return Array.isArray(rows) ? rows : []
 }
 
-function ebrWireTabHover() {
-  document.querySelectorAll('.ebr-tab-row').forEach(el => {
-    if (el.dataset.ebrHoverWired) return
-    el.dataset.ebrHoverWired = '1'
-    el.addEventListener('mouseenter', () => { if (!el.classList.contains('active-ebr-tab')) { el.style.background = '#6F927E'; el.style.color = '#fff' } })
-    el.addEventListener('mouseleave', () => {
-      if (el.classList.contains('active-ebr-tab')) return
-      el.style.background = ''; el.style.color = ''
-    })
-  })
-}
+// Hover/lift on the EBR sub-nav cards is pure CSS now (.ebr-card:hover) --
+// kept as a no-op (rather than removed) so the existing loadEbrSection()
+// call site doesn't need touching (2026-12-15 card restyle).
+function ebrWireTabHover() {}
 
 async function loadEbrSection() {
   ebrWireTabHover()
