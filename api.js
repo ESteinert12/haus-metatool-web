@@ -341,7 +341,16 @@ app.use('/api', (req, res, next) => {
   // section still goes through /api/pg/query like everything else, so this
   // doesn't touch that read path.
   const isShowAdminRoute = req.path === '/shows' || req.path.startsWith('/shows/')
-  if ((ADMIN_ROUTES.includes(sig) || isRoyaltyRoute || isCueSheetDeleteRoute || isResetAdminRoute || isShowAdminRoute) && req.session.user.role !== 'admin') {
+  // EBR: admin-only per Erik's 2026-12-15 call (MusicMark registration exports
+  // touch real submission state -- same reasoning as the royalty tracker and
+  // shows-management gates above). Prefix-matched because the dedicated EBR
+  // routes don't share one exact path (claim-export-sequence, auto-export-lot,
+  // fetch-acks-from-ftp). This does NOT cover the generic reads the EBR screen
+  // also makes (lot list, title search, gap list, etc.) -- those go through
+  // the shared /api/pg/query route, which is already in ADMIN_ROUTES above and
+  // has been since before this change, so they were already admin-gated.
+  const isEbrAdminRoute = req.path.startsWith('/ebr/')
+  if ((ADMIN_ROUTES.includes(sig) || isRoyaltyRoute || isCueSheetDeleteRoute || isResetAdminRoute || isShowAdminRoute || isEbrAdminRoute) && req.session.user.role !== 'admin') {
     console.warn(`[authz] ${req.session.user.username} denied ${sig} (role=${req.session.user.role})`)
     return res.status(403).json({ ok: false, error: 'Admin only' })
   }
