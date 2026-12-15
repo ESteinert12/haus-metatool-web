@@ -74,13 +74,52 @@ async function resolveShowId(client, program) {
 // unrecognized code shows up. Deliberately a SEPARATE, narrower mechanism
 // from resolveShowId()/show_aliases above: this is matching a short CODE,
 // not a normalized program STRING, and the two should never be confused.
-function extractLeadingShowCode(text) {
+// `knownCodes` (optional, uppercase strings) is the current show_codes
+// table -- confirmed 2026-12-15 against real post-bulk-import data that a
+// second real pattern exists alongside the original "CODE SPACE NUMBER"
+// one: many real filenames/EPID values use an UNDERSCORE instead of a space
+// ("AP11_342_...", "SHMV_107"), and a few (format D/D3's own in-file EPID
+// field, confirmed by direct query) squish the code directly against its
+// digits with NO separator at all ("AP11353W" -- the source spreadsheet's
+// own cell already lost the delimiter the filename still has). A third
+// real pattern buries the real code in a LATER underscore segment, behind
+// an unrelated internal production tag ("SFP10_AP9236_BLOOD THICKER THAN
+// MOTOR OIL..." -- "SFP" = Short Form Program, a YouTube-only cut, not a
+// show at all; confirmed by Erik). The squished and later-segment cases are
+// only accepted when they match an ALREADY-REGISTERED code -- unlike the
+// leading "CODE SPACE/UNDERSCORE NUMBER" case, which is specific enough on
+// its own, matching any random alpha+digits blob here would risk minting
+// garbage show_codes entries, which is exactly what this file's own
+// deliberately-conservative design (see header comment) says never to do.
+function extractLeadingShowCode(text, knownCodes) {
   const raw = String(text || '').trim()
   if (!raw) return null
-  // letters (+ optional 1-2 trailing digits, e.g. a season number) then
-  // whitespace then a run of digits (the episode number) -- e.g. "AP8 8199".
-  const m = raw.match(/^([A-Za-z]{2,6}\d{0,2})\s+\d{2,6}\b/)
-  return m ? m[1].toUpperCase() : null
+  // Strategy 1: a code (+ optional 1-2 trailing digits, e.g. a season
+  // number) then whitespace OR underscore then a run of digits (the
+  // episode number) -- e.g. "AP8 8199", "AP11_342", "SHMV_107".
+  // NOTE: can't use \b after the digit run here -- underscore is a \w
+  // character to regex, so "_342_Flea" never has a \b between "342" and
+  // "_" (both sides are \w). A negative lookahead for "not another digit"
+  // does the same job (stops greedy capture at the right place) without
+  // that false requirement.
+  const spaced = raw.match(/^([A-Za-z]{2,6}\d{0,2})[\s_]+\d{2,6}(?!\d)/)
+  if (spaced) return spaced[1].toUpperCase()
+  // Strategy 2: scan underscore/whitespace-delimited segments for one that
+  // is a KNOWN code squished directly against its own digits with no
+  // separator ("AP9236"), wherever it falls in the string -- catches both
+  // format D/D3's delimiter-less EPID values and codes buried behind an
+  // unrelated leading tag like "SFP10_". Deliberately a PREFIX match (no
+  // trailing $) since some of these have a trailing non-digit suffix after
+  // the episode number ("AP11353W" = code AP11, number 353, suffix W) --
+  // confirmed against real data, not guessed.
+  if (knownCodes && knownCodes.length) {
+    const segments = raw.split(/[\s_]+/)
+    for (const seg of segments) {
+      const squished = seg.match(/^([A-Za-z]{2,6})\d{3,6}/)
+      if (squished && knownCodes.includes(squished[1].toUpperCase())) return squished[1].toUpperCase()
+    }
+  }
+  return null
 }
 
 // Added 2026-11-18, for royalty-line episode matching (see

@@ -8631,7 +8631,19 @@ async function importOneCueSheet(filePath, origName, hausPublisherNames, titlesI
       // sheet reported, blank or not) -- it only ever feeds show_id.
       let detectedShowCode = null
       if (!showId) {
-        detectedShowCode = extractLeadingShowCode(parsed.meta.episodeNum || parsed.meta.episode || '')
+        // Confirmed 2026-12-15: some formats' in-file metadata already lost
+        // its separator ("AP11353W") or never had the real code leading at
+        // all ("SFP10_AP9236_..." -- "SFP" isn't a show, see shows.js),
+        // while the ORIGINAL FILENAME often still has it ("AP11_353W.xlsx").
+        // Known codes come from show_codes itself -- this never registers a
+        // new one, only matches an already-confirmed one (see
+        // extractLeadingShowCode's comment for why that gate matters).
+        const knownCodesRes = await client.query(`SELECT code FROM show_codes`)
+        const knownCodes = knownCodesRes.rows.map(r => r.code)
+        const filenameNoExt = origName.replace(/\.[^.]+$/, '')
+        detectedShowCode =
+          extractLeadingShowCode(parsed.meta.episodeNum || parsed.meta.episode || '', knownCodes) ||
+          extractLeadingShowCode(filenameNoExt, knownCodes)
         if (detectedShowCode) {
           const mapped = await client.query(`SELECT show_name FROM show_codes WHERE code = $1`, [detectedShowCode])
           if (mapped.rows.length) showId = await resolveShowId(client, mapped.rows[0].show_name)
