@@ -430,8 +430,6 @@ body.dyslexic-font{letter-spacing:.02em}
 .al-group-disabled{opacity:.55;cursor:default}
 .al-group-disabled:hover{transform:none;box-shadow:var(--shadow-md)}
 .al-notdesigned{margin-top:auto;font-size:11px;font-weight:700;opacity:.85}
-.al-open-btn{all:unset;box-sizing:border-box;margin-top:auto;align-self:flex-start;cursor:pointer;font-size:12px;font-weight:700;color:#fff;background:rgba(255,255,255,.22);padding:7px 13px;border-radius:999px;transition:background .12s,transform .08s}
-.al-open-btn:hover,.al-open-btn:focus-visible{background:rgba(255,255,255,.34);transform:translateY(-1px)}
 .al-bridge-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .al-bridge-label{font-size:11px;color:var(--text3);margin-right:2px}
 .al-bridge{all:unset;box-sizing:border-box;cursor:pointer;font-size:12px;font-weight:600;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text2);background:var(--bg3);display:inline-flex;align-items:center;gap:5px}
@@ -19980,7 +19978,7 @@ function handleRefreshB2Cache() {
     { id: 'royalties', name: 'Royalties', grad: ['#c6512f', '#e8a33d', '#0c7a60'],
       blurb: 'Statements and what each track earned. Admin only.', countKind: 'label', countLabel: 'Admin' },
     { id: 'ebr', name: 'EBR', grad: ['#1d4f8f', '#17a3a0', '#e8a33d'],
-      blurb: 'EBR registration exports and acknowledgements.', countKind: 'none', openBtn: true },
+      blurb: 'EBR registration exports and acknowledgements.', countKind: 'none' },
     { id: null, name: 'Communicate', grad: ['#d6336c', '#e8a33d', '#0e8f82'],
       blurb: 'Email · Slack · Schedule', bridge: ['inbox', 'slack', 'schedule'] },
     { id: null, name: 'Production', grad: ['#7a2258', '#e2946b', '#1f8f5f'],
@@ -20076,9 +20074,7 @@ function handleRefreshB2Cache() {
     const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
     const tiles = TILES.filter(t => !t.id || visible(t.id)).map(t => {
       const n = tileCount(t)
-      const openBtnHtml = t.openBtn ? `<button type="button" class="al-open-btn" data-go="${t.id}">Open ${esc(t.name)} &rarr;</button>` : ''
-      const inner = `<span style="display:flex;align-items:center;gap:8px"><b style="font-family:'Playfair Display',serif;font-size:20px">${esc(t.name)}</b>${n ? `<span class="al-count">${esc(n)}</span>` : ''}</span><span style="font-size:13px;line-height:1.45">${esc(t.blurb)}</span>${openBtnHtml}`
-      if (t.id && t.openBtn) return `<div class="al-group" data-grad="${t.grad.join(',')}">${inner}</div>`
+      const inner = `<span style="display:flex;align-items:center;gap:8px"><b style="font-family:'Playfair Display',serif;font-size:20px">${esc(t.name)}</b>${n ? `<span class="al-count">${esc(n)}</span>` : ''}</span><span style="font-size:13px;line-height:1.45">${esc(t.blurb)}</span>`
       if (t.id) return `<a href="#" class="al-group" data-go="${t.id}" data-grad="${t.grad.join(',')}">${inner}</a>`
       return `<div class="al-group al-group-disabled" data-grad="${t.grad.join(',')}">${inner}<span class="al-notdesigned">Screen not designed yet</span></div>`
     }).join('')
