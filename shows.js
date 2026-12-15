@@ -112,11 +112,21 @@ function extractLeadingShowCode(text, knownCodes) {
   // trailing $) since some of these have a trailing non-digit suffix after
   // the episode number ("AP11353W" = code AP11, number 353, suffix W) --
   // confirmed against real data, not guessed.
+  // Strategy 3: a segment that IS a known code on its own, with nothing
+  // glued to it -- e.g. "AP10 SFP285 Cash & Class FINAL" (confirmed real,
+  // 2026-12-15): "AP10" is the real code, "SFP285" is an unrelated internal
+  // batch tag, and there's no digit run directly after "AP10" for strategy
+  // 1 to find. Checked LAST (after the squished-digits strategy) and only
+  // against known codes, for the same reason strategy 2 is gated: "AP" is
+  // short enough that an ungated exact-match would false-positive constantly.
   if (knownCodes && knownCodes.length) {
     const segments = raw.split(/[\s_]+/)
     for (const seg of segments) {
       const squished = seg.match(/^([A-Za-z]{2,6})\d{3,6}/)
       if (squished && knownCodes.includes(squished[1].toUpperCase())) return squished[1].toUpperCase()
+    }
+    for (const seg of segments) {
+      if (knownCodes.includes(seg.toUpperCase())) return seg.toUpperCase()
     }
   }
   return null

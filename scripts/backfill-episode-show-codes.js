@@ -35,6 +35,7 @@ const COMMIT = process.argv.includes('--commit')
       ['SHMV', "Summer House: Martha's Vineyard"],
       ['AP7', 'American Pickers'],
       ['AP8', 'American Pickers'],
+      ['AP9', 'American Pickers'],
       ['AP11', 'American Pickers'],
       ['AP12', 'American Pickers'],
     ]
