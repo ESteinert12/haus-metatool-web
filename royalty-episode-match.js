@@ -31,6 +31,33 @@ function normalizeEpisodeKey(text) {
   return String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 }
 
+// Fallback-tier normalization, only ever applied after a strict
+// normalizeEpisodeKey comparison has already found ZERO candidates (never
+// instead of it -- see resolveRoyaltyLineEpisode). Confirmed against real
+// production data (the Dec 2026 royalty-rematch investigation): two
+// distinct, genuine mismatches account for most of the gap between "show
+// resolves fine" and "episode text still doesn't match":
+//   (a) a stored episode_title carries a trailing "(Web)"/"(WEB)" tag
+//       (these are the same web-exclusive-cut episodes cue sheets tag with
+//       an "SFP"-prefixed filename) that the royalty statement's free-text
+//       episode name never includes, and
+//   (b) a leading article ("The"/"A"/"An") present on one side and not the
+//       other -- e.g. royalty line "GHOST OF THE WEST" vs. stored title
+//       "THE GHOST OF THE WEST".
+// Applying the same strip to BOTH sides (not just the royalty line's text)
+// handles the article mismatch in either direction. Still goes through the
+// same ambiguity check as the strict path -- 2+ relaxed matches is reported
+// as episode_ambiguous, never silently guessed.
+function stripWebTag(title) {
+  return String(title || '').replace(/\s*\(\s*web\s*\)\s*$/i, '')
+}
+function stripLeadingArticle(text) {
+  return String(text || '').replace(/^\s*(the|a|an)\s+/i, '')
+}
+function normalizeEpisodeKeyRelaxed(text) {
+  return normalizeEpisodeKey(stripLeadingArticle(stripWebTag(text)))
+}
+
 // SESAC appends "(Ep 162)" to episode_name; pulls the number out and
 // returns the text with the suffix removed, or null if there's no such
 // suffix (most formats don't have one -- that's normal, not a parse miss).
@@ -106,7 +133,16 @@ async function resolveRoyaltyLineEpisode(client, { showNameRaw, episodeNameRaw }
   const textMatches = episodes.filter(e => normalizeEpisodeKey(e.episode_title || '') === normKey)
   if (textMatches.length === 1) return { matchedEpisodeId: textMatches[0].id, reason: 'episode_title' }
   if (textMatches.length > 1) return { matchedEpisodeId: null, reason: 'episode_ambiguous' }
+
+  // Strict match found nothing -- try the relaxed ((Web)/leading-article
+  // stripped) comparison before giving up. See normalizeEpisodeKeyRelaxed.
+  const relaxedKey = normalizeEpisodeKeyRelaxed(textCandidate)
+  if (relaxedKey) {
+    const relaxedMatches = episodes.filter(e => normalizeEpisodeKeyRelaxed(e.episode_title || '') === relaxedKey)
+    if (relaxedMatches.length === 1) return { matchedEpisodeId: relaxedMatches[0].id, reason: 'episode_title_relaxed' }
+    if (relaxedMatches.length > 1) return { matchedEpisodeId: null, reason: 'episode_ambiguous' }
+  }
   return { matchedEpisodeId: null, reason: 'episode_not_found' }
 }
 
-module.exports = { normalizeEpisodeKey, extractEpisodeNumberSuffix, splitShowField, resolveRoyaltyLineEpisode }
+module.exports = { normalizeEpisodeKey, normalizeEpisodeKeyRelaxed, extractEpisodeNumberSuffix, splitShowField, resolveRoyaltyLineEpisode }
