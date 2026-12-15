@@ -19977,6 +19977,8 @@ function handleRefreshB2Cache() {
       blurb: 'Browse every show by episode: confirmed cues, $ earned, and what\'s missing from royalty statements.', countKind: 'none' },
     { id: 'royalties', name: 'Royalties', grad: ['#c6512f', '#e8a33d', '#0c7a60'],
       blurb: 'Statements and what each track earned. Admin only.', countKind: 'label', countLabel: 'Admin' },
+    { id: 'ebr', name: 'EBR', grad: ['#1d4f8f', '#17a3a0', '#e8a33d'],
+      blurb: 'EBR registration exports and acknowledgements.', countKind: 'none' },
     { id: null, name: 'Communicate', grad: ['#d6336c', '#e8a33d', '#0e8f82'],
       blurb: 'Email · Slack · Schedule', bridge: ['inbox', 'slack', 'schedule'] },
     { id: null, name: 'Production', grad: ['#7a2258', '#e2946b', '#1f8f5f'],
@@ -19986,7 +19988,7 @@ function handleRefreshB2Cache() {
   ]
   // Sections not on a tile yet -- demoted to a plain link row under the
   // tiles (see renderLauncher) instead of disappearing.
-  const BRIDGE_LINKS = ['finish', 'qa', 'lotmig', 'composers', 'ebr', 'cuesheets', 'files']
+  const BRIDGE_LINKS = ['finish', 'qa', 'lotmig', 'composers', 'cuesheets', 'files']
     .concat(TILES.filter(t => !t.id).flatMap(t => t.bridge))
 
   // Per-SECTION palette (applied via <html data-theme> on navigate) --
