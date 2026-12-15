@@ -34,28 +34,34 @@ function normalizeEpisodeKey(text) {
 // Fallback-tier normalization, only ever applied after a strict
 // normalizeEpisodeKey comparison has already found ZERO candidates (never
 // instead of it -- see resolveRoyaltyLineEpisode). Confirmed against real
-// production data (the Dec 2026 royalty-rematch investigation): two
-// distinct, genuine mismatches account for most of the gap between "show
-// resolves fine" and "episode text still doesn't match":
-//   (a) a stored episode_title carries a trailing "(Web)"/"(WEB)" tag
-//       (these are the same web-exclusive-cut episodes cue sheets tag with
-//       an "SFP"-prefixed filename) that the royalty statement's free-text
-//       episode name never includes, and
-//   (b) a leading article ("The"/"A"/"An") present on one side and not the
-//       other -- e.g. royalty line "GHOST OF THE WEST" vs. stored title
-//       "THE GHOST OF THE WEST".
-// Applying the same strip to BOTH sides (not just the royalty line's text)
-// handles the article mismatch in either direction. Still goes through the
-// same ambiguity check as the strict path -- 2+ relaxed matches is reported
-// as episode_ambiguous, never silently guessed.
-function stripWebTag(title) {
-  return String(title || '').replace(/\s*\(\s*web\s*\)\s*$/i, '')
-}
+// production data (the Dec 2026 royalty-rematch investigation): a leading
+// article ("The"/"A"/"An") present on one side and not the other explains
+// a real chunk of the gap between "show resolves fine" and "episode text
+// still doesn't match" -- e.g. royalty line "GHOST OF THE WEST" vs. stored
+// title "THE GHOST OF THE WEST". Applying the same strip to BOTH sides
+// (not just the royalty line's text) handles the mismatch in either
+// direction. Still goes through the same ambiguity check as the strict
+// path -- 2+ relaxed matches is reported as episode_ambiguous, never
+// silently guessed.
+//
+// Deliberately does NOT also strip a "(Web)" tag, despite that looking
+// like the same kind of cosmetic mismatch at first glance -- confirmed
+// against real data that it is NOT safe to treat that way. "(Web)"-tagged
+// episodes are a materially different category (the same web-exclusive
+// cut cue sheets tag with an "SFP"-prefixed filename), and 5 real shows
+// have BOTH a broadcast episode and a separate "(Web)" episode with the
+// identical base title (e.g. American Pickers "BIG MONEY RACER" (163) vs.
+// "Big Money Racer (Web)" (176)). Stripping the tag would silently
+// collapse those onto whichever side happens to be the only match for a
+// given royalty line, which is a real-money misattribution risk, not a
+// safe text-normalization gap -- even where only one side currently has an
+// episode row, since a missing broadcast counterpart isn't evidence the
+// royalty line was meant for the web cut.
 function stripLeadingArticle(text) {
   return String(text || '').replace(/^\s*(the|a|an)\s+/i, '')
 }
 function normalizeEpisodeKeyRelaxed(text) {
-  return normalizeEpisodeKey(stripLeadingArticle(stripWebTag(text)))
+  return normalizeEpisodeKey(stripLeadingArticle(text))
 }
 
 // SESAC appends "(Ep 162)" to episode_name; pulls the number out and
