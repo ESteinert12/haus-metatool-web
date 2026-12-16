@@ -3939,11 +3939,18 @@ async function writeTrackToDB(trackData) {
     if (sgRows && sgRows.length) secondaryGenreId = sgRows[0].secondary_genre_id
   }
 
-  // Resolve team_id from composer_full_id
+  // Resolve team_id from composer_full_id -- required. A title with no team_id
+  // is a data problem (composer registered without a team row, or a bad
+  // composer_full_id), not something to write silently: it previously let PRO
+  // registration fall back to a blind ASCAP+BMI guess instead of failing loudly.
+  // 2026-12-16: fail here, before anything is written, so nothing lands half-formed.
   let teamId = null
   if (trackData.composerId) {
     const tRows = await pgQ(`SELECT team_id FROM teams WHERE composer_full_id=$1 LIMIT 1`, [trackData.composerId])
     if (tRows && tRows.length) teamId = tRows[0].team_id
+  }
+  if (!teamId) {
+    throw new Error(`[writeTrackToDB] No team found for composer "${trackData.composerId}" -- refusing to write a title with a blank team_id. Register a team for this composer first.`)
   }
 
   const titleRows = await pgQ(
@@ -4003,8 +4010,9 @@ async function writeTrackToDB(trackData) {
   // 2026-12-16 -- previously hardcoded to ['ASCAP','BMI'] for every stem regardless
   // of who actually wrote the song, so SESAC writers never got a row and a BMI-only
   // team got a phantom ASCAP row. See claude/handoff-2026-12-16-pro-registrations-per-writer-fix.md.
-  // Falls back to the old ASCAP+BMI default only when team_writers has no PRO data
-  // at all for this team yet, so an incomplete team never silently gets zero rows.
+  // teamId is guaranteed non-null here (see guard above). This fallback to
+  // ASCAP+BMI only fires when the team exists but team_writers has no PRO value
+  // set yet for any of its writers -- an incomplete team, not a missing one.
   const teamWriterPros = await pgQ(
     `SELECT DISTINCT UPPER(TRIM(pro)) AS pro FROM team_writers
      WHERE team_id = $1 AND pro IS NOT NULL AND TRIM(pro) <> ''`,
