@@ -24,6 +24,19 @@ input,select,textarea,button{font-family:inherit}
 <span>{{ who }}</span>
 </div>
 
+<div style="display: flex; gap: 2px; padding: 0 24px; background: #fffdf8; border-bottom: 1px solid rgba(20,40,30,.12)">
+<button type="button" onClick="{{ pickBrowse }}" style="{{ browseTabStyle }}">Browse</button>
+<button type="button" onClick="{{ pickReview }}" style="{{ reviewTabStyle }}">Lot Review</button>
+</div>
+
+<sc-if value="{{ tabIsReview }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 40px 24px; text-align: center; color: #56625b">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px">Lot Review</div>
+<p style="max-width: 440px; margin: 0 auto; font-size: 13px; line-height: 1.6">Existing tool, unchanged by this redesign: pick a lot, review every track shipped in it, edit metadata against that lot's own list. This mockup only restyles Browse — Lot Review keeps its current layout for now.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ tabIsBrowse }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; background: linear-gradient(120deg,#3b3fa0 0%,#1596a9 60%,#e8714f 120%)">
 <h1 style="margin: 0; font-family: 'Playfair Display',serif; font-size: 22px; color: #fff">The Collection</h1>
 <label for="q" style="flex: 1 1 360px; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 0 12px; min-height: 42px">
@@ -39,7 +52,7 @@ input,select,textarea,button{font-family:inherit}
 <button type="button" onClick="{{ toggleTools }}" onKeyDown="{{ escMenus }}" aria-expanded="{{ toolsOpen }}" style="font-weight: 700; font-size: 13px; min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.5); background: rgba(255,255,255,.15); color: #fff; cursor: pointer">Admin tools ▾</button>
 <sc-if value="{{ toolsOpen }}" hint-placeholder-val="{{ false }}">
 <div role="menu" onKeyDown="{{ escMenus }}" style="position: absolute; right: 0; top: 48px; z-index: 25; width: 240px; background: #fffdf8; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 6px">
-<sc-for list="{{ tools }}" as="t" hint-placeholder-count="4">
+<sc-for list="{{ tools }}" as="t" hint-placeholder-count="6">
 <button type="button" role="menuitem" onClick="{{ t.run }}" style="display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: #14231d">{{ t.label }}</button>
 </sc-for>
 </div>
@@ -57,7 +70,8 @@ input,select,textarea,button{font-family:inherit}
 <button type="button" onClick="{{ toggleEye }}" onKeyDown="{{ escMenus }}" aria-expanded="{{ eyeOpen }}" style="{{ eyeBtn }}">{{ eyeLabel }} ▾</button>
 <sc-if value="{{ eyeOpen }}" hint-placeholder-val="{{ false }}">
 <div role="menu" onKeyDown="{{ escMenus }}" style="position: absolute; top: 42px; left: 0; z-index: 20; width: 330px; background: #fffdf8; border: 1px solid rgba(20,40,30,.18); border-radius: 12px; box-shadow: 0 16px 38px rgba(10,40,30,.22); padding: 8px">
-<div style="padding: 6px 12px 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Tracks needing a look</div>
+<div style="padding: 6px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #56625b">Tracks needing a look</div>
+<div style="padding: 0 12px 8px; font-size: 11px; color: #56625b">Live from the real v_needs_eyeballs view — same data as the QA page.</div>
 <sc-for list="{{ eyeOpts }}" as="o" hint-placeholder-count="3">
 <button type="button" role="menuitem" onClick="{{ o.pick }}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 0; background: none; cursor: pointer; font-size: 13px; text-align: left; color: #14231d">
 <span style="{{ o.dot }}"></span>
@@ -252,6 +266,7 @@ input,select,textarea,button{font-family:inherit}
 </sc-if>
 </aside>
 </div>
+</sc-if>
 
 <sc-if value="{{ drawer }}" hint-placeholder-val="{{ false }}">
 <div role="dialog" aria-modal="true" aria-label="Not in the catalog" onKeyDown="{{ escDrawer }}" style="position: absolute; inset: 38px 0 0 0; z-index: 30; background: rgba(15,32,26,.35); display: flex; justify-content: flex-end">
@@ -297,7 +312,7 @@ input,select,textarea,button{font-family:inherit}
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { sel: 0, building: false, picked: [1, 3, 4], plName: '', filter: 'all', eyeOpen: false, toolsOpen: false, existOpen: false, moreOpen: false,
+this.state = { tab: 'browse', sel: 0, building: false, picked: [1, 3, 4], plName: '', filter: 'all', eyeOpen: false, toolsOpen: false, existOpen: false, moreOpen: false,
 drawer: false, dCat: 'all', dState: {}, editing: false, moving: false, confirmDelete: false, playing: false, deleted: [], toast: '' };
 }
 componentWillUnmount() { clearTimeout(this.t); }
@@ -331,10 +346,11 @@ const mk = (key, label, off) => ({ label: `${label} ${count(key)}`, on: S.filter
 const chipsA = [mk('all', 'All', pillOff('rgba(20,40,30,.2)', '#fff', '#14231d'))];
 const chipsB = [mk('audio', 'No audio', pillOff('#c6512f', '#fbe2d7', '#9c3e22')), mk('desc', 'No description', pillOff('#9c7c22', '#f8edd2', '#6e5714')),
 mk('ksl', 'Missing KSL / mood', pillOff('#9c7c22', '#f8edd2', '#6e5714')), mk('notreg', 'Not registered', pillOff('rgba(20,40,30,.2)', '#fff', '#14231d'))];
+const tabBtn = on => `font-size: 13px; font-weight: 600; padding: 10px 16px; border: 0; border-bottom: 2px solid ${on ? '#3b3fa0' : 'transparent'}; background: none; cursor: pointer; color: ${on ? '#3b3fa0' : '#56625b'}`;
 const eyeOn = ['e1', 'e2', 'e3'].includes(S.filter);
 const eyeNames = { e1: 'Probably wrong', e2: 'Ambiguous', e3: 'Incomplete' };
 const dot = c => `width: 10px; height: 10px; border-radius: 50%; background: ${c}; flex-shrink: 0`;
-const eyeOpts = [['e1', 'Probably wrong', 'One SKU claims two folders', '#c6512f'], ['e2', 'Ambiguous', 'Needs someone who knows the music', '#caa23a'], ['e3', 'Incomplete', 'No audio key in B2', '#9aa6c9']]
+const eyeOpts = [['e1', 'Probably wrong', 'title_spans_folders · shared_audio', '#c6512f'], ['e2', 'Ambiguous', 'stem_in_two_folders · needs someone who knows the music', '#caa23a'], ['e3', 'Incomplete', 'folder_sku_not_in_titles · stub_sized_object · row_without_b2_key', '#9aa6c9']]
 .map(([key, label, sub, c]) => ({ label, sub, n: count(key), dot: dot(c), pick: () => this.setState({ filter: key, eyeOpen: false }) }));
 const eyeTotal = count('e1') + count('e2') + count('e3');
 // drawer items
@@ -372,10 +388,14 @@ style: base + (d.i === S.sel ? '#3b3fa0; background: #eceefa' : 'transparent') }
 });
 const move = (k, dir) => { const a = picked.slice(); const j = k + dir; if (j < 0 || j >= a.length) return; [a[k], a[j]] = [a[j], a[k]]; this.setState({ picked: a }); };
 const closeAll = { eyeOpen: false, toolsOpen: false, existOpen: false };
-const tools = ['Export CSV', 'Import descriptions', 'Check B2 for missing audio', 'Clear B2 cache'].map(label => ({ label, run: () => this.say(`${label} — started`, { toolsOpen: false }) }));
+const tools = ['Export CSV', 'Import descriptions', 'SoundMiner', 'FileMaker', 'Check B2 for missing audio', 'Clear B2 cache'].map(label => ({ label, run: () => this.say(`${label} — started`, { toolsOpen: false }) }));
 const existing = ['[Playlist A]', '[Playlist B]', '[Playlist C]'].map(label => ({ label, pick: () => this.say(`Added ${picked.length} tracks to ${label}`, { existOpen: false }) }));
 return {
-admin, who: admin ? 'Kyle (admin)' : 'Staff user', rows, noRows: rows.length === 0,
+admin, who: admin ? 'Kyle (admin)' : 'Staff user',
+tabIsBrowse: S.tab === 'browse', tabIsReview: S.tab === 'review',
+pickBrowse: () => this.setState({ tab: 'browse' }), pickReview: () => this.setState({ tab: 'review' }),
+browseTabStyle: tabBtn(S.tab === 'browse'), reviewTabStyle: tabBtn(S.tab === 'review'),
+rows, noRows: rows.length === 0,
 chipsA, chipsB, eyeOpts, eyeOpen: S.eyeOpen, eyeLabel: eyeOn ? `Eyeballs: ${eyeNames[S.filter]}` : `Needs eyeballs ${eyeTotal}`,
 eyeBtn: 'font-size: 13px; font-weight: 700; min-height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; border: 2px solid #9c3e22; ' + (S.eyeOpen || eyeOn ? 'background: #9c3e22; color: #fff' : 'background: #fff; color: #9c3e22'),
 toggleEye: () => this.setState(Object.assign({}, closeAll, { eyeOpen: !S.eyeOpen })),

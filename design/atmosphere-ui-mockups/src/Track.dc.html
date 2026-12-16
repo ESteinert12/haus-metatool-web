@@ -64,12 +64,13 @@ a{color:#3b3fa0}a:hover{color:#222a5c}
 </section>
 
 <section style="grid-column: span 2; background: #fffdf8; border: 1px solid rgba(20,40,30,.12); border-radius: 14px; padding: 20px">
-<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Versions &amp; files</h2>
-<div style="display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 90px; gap: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #56625b; padding-bottom: 6px; border-bottom: 1px solid rgba(20,40,30,.12)"><span></span><span>Version</span><span>Length</span><span>Format</span><span>B2</span></div>
-<sc-for list="{{ versions }}" as="v" hint-placeholder-count="5">
+<h2 style="margin: 0 0 10px; font-family: 'Playfair Display',serif; font-size: 20px">Stems &amp; versions</h2>
+<p style="margin: 0 0 10px; font-size: 12px; color: #56625b">One SKU, several audio files — the full mix plus each cut-down or stem, same as FileMaker's numbered suffixes (e.g. {{ sku }}_05).</p>
+<div style="display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 90px; gap: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #56625b; padding-bottom: 6px; border-bottom: 1px solid rgba(20,40,30,.12)"><span></span><span>Stem</span><span>Filename</span><span>Length</span><span>B2</span></div>
+<sc-for list="{{ stems }}" as="v" hint-placeholder-count="5">
 <div style="display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 90px; gap: 10px; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(20,40,30,.08)">
 <button onClick="{{ v.play }}" type="button" aria-label="{{ v.label }}" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: #e3e4f5; color: #2c2f7a; cursor: pointer">{{ v.icon }}</button>
-<b>{{ v.name }}</b><span>[0:00]</span><span>[WAV]</span><span style="color: #0a6b65; font-weight: 700">[✓]</span>
+<b>{{ v.name }}</b><span style="font-size: 12px; color: #56625b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[filename]</span><span>[0:00]</span><span style="color: #0a6b65; font-weight: 700">[✓]</span>
 </div>
 </sc-for>
 <div style="display: flex; gap: 14px; margin-top: 12px; font-size: 13px; font-weight: 600"><span style="color: #3b3fa0">Show in Finder</span><span style="color: #3b3fa0">FileMaker</span><span style="color: #3b3fa0">SoundMiner</span></div>
@@ -161,11 +162,11 @@ renderVals() {
 const admin = (this.props.viewAs ?? 'admin') === 'admin';
 const P = this.state ? this.state.playing : null;
 const tog = k => () => this.setState({ playing: P === k ? null : k });
-const versions = ['Full mix', '60 sec', '30 sec', 'Underscore (no melody)', 'Stems'].map((name, i) => ({ name, play: tog('v' + i), icon: P === 'v' + i ? '❚❚' : '▶', label: (P === 'v' + i ? 'Pause ' : 'Play ') + name }));
+const stems = ['FULL', '60 sec', '30 sec', 'Underscore', 'Vox stem'].map((name, i) => ({ name, play: tog('v' + i), icon: P === 'v' + i ? '❚❚' : '▶', label: (P === 'v' + i ? 'Pause ' : 'Play ') + name }));
 const bars = [30, 55, 40, 70, 45, 80, 60, 90].map(h => ({ style: `flex: 1; height: ${h}%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg,#1596a9,#3b3fa0)` }));
 return { play: tog('main'), playIcon: P === 'main' ? '❚❚' : '▶', playLabel: P === 'main' ? 'Pause' : 'Play',
-editMeta: () => this.say('Opens the metadata editor for this track'), addPl: () => this.say('Added to the playlist you\u2019re building'),
-hasToast: !!(this.state && this.state.toast), toast: this.state ? this.state.toast : '', admin, versions, bars, uses: [1, 2, 3, 4], who: admin ? 'Kyle (admin)' : 'Staff user' };
+editMeta: () => this.say('Opens the metadata editor for this track'), addPl: () => this.say('Added to the playlist you’re building'),
+hasToast: !!(this.state && this.state.toast), toast: this.state ? this.state.toast : '', admin, stems, sku: '[SKU]', bars, uses: [1, 2, 3, 4], who: admin ? 'Kyle (admin)' : 'Staff user' };
 }
 }
 </script>
