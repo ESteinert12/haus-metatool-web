@@ -191,6 +191,21 @@ webview{flex:1;border:none}
 .deal-card:hover{border-color:var(--border2);box-shadow:0 1px 4px rgba(0,0,0,0.06)}
 .deal-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
 .deal-meta{font-size:11px;color:var(--text3)}
+.deal-client{font-size:11px;color:var(--text3)}
+.deal-value{margin-top:8px;font-size:13px;font-weight:600;color:var(--text)}
+.sd-drawer{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9100;display:none;align-items:center;justify-content:center}
+.sd-drawer.open{display:flex}
+.sd-drawer-panel{background:var(--bg3);border:1px solid var(--border);border-radius:16px;width:720px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.sd-song-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:0.5px solid var(--border)}
+.sd-song-name{flex:1;font-size:13px;font-weight:600}
+.sd-song-composer{font-size:11px;color:var(--text3);min-width:140px}
+.sd-toggle{position:relative;width:34px;height:18px;flex-shrink:0;cursor:pointer}
+.sd-toggle input{opacity:0;width:0;height:0}
+.sd-toggle .sd-slider{position:absolute;inset:0;background:var(--border2);border-radius:10px;transition:.15s}
+.sd-toggle .sd-slider:before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s}
+.sd-toggle input:checked + .sd-slider{background:#6F9276}
+.sd-toggle input:checked + .sd-slider:before{transform:translateX(16px)}
+.sd-pub-row{display:grid;grid-template-columns:28px 2fr 70px 70px 28px;gap:6px;align-items:center;padding:4px 0 4px 20px}
 
 /* Connect prompt */
 .connect-prompt{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--text2);text-align:center;padding:40px}
@@ -602,6 +617,7 @@ body.dyslexic-font{letter-spacing:.02em}
   <div class="nav-item" data-section="clients"><i class="ti ti-building-community"></i> Clients</div>
   <div class="nav-item" data-section="contacts"><i class="ti ti-users"></i> Contacts</div>
   <div class="nav-item" data-section="deals"><i class="ti ti-writing"></i> Deals</div>
+  <div class="nav-item" data-section="sales-deals"><i class="ti ti-report-money"></i> Sales Deals</div>
   <div class="nav-item" data-admin-only data-section="finances"><i class="ti ti-report-money"></i> Finances</div>
   <div class="nav-item" data-admin-only data-section="reset-requests"><i class="ti ti-key"></i> Password Resets</div>
 
@@ -1499,6 +1515,83 @@ body.dyslexic-font{letter-spacing:.02em}
     </div>
   </div>
 
+  <!-- SALES DEALS -->
+  <div class="section" id="section-sales-deals">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <h2 style="font-size:16px;font-weight:700;margin:0">Sales Deals</h2>
+      <button class="btn" onclick="openSalesDealModal(null)"><i class="ti ti-plus"></i> New Deal</button>
+    </div>
+    <div class="kanban" id="sd-kanban">
+      <div style="color:var(--text3);font-size:13px">Loading…</div>
+    </div>
+  </div>
+
+  <!-- SALES DEAL MODAL (deal-level fields) -->
+  <div id="sd-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9000;align-items:center;justify-content:center" onclick="if(event.target===this)closeSalesDealModal()">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:16px;width:480px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.4)">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border);flex-shrink:0">
+        <div style="font-size:16px;font-weight:700" id="sd-modal-title">New Deal</div>
+        <button onclick="closeSalesDealModal()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;padding:4px 8px">×</button>
+      </div>
+      <div style="padding:20px 24px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px">
+        <div>
+          <div style="font-size:11px;font-weight:600;color:#6F9276;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Deal Name</div>
+          <input id="sdm-name" class="form-input" style="width:100%;box-sizing:border-box" placeholder="e.g. AP450">
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:600;color:#6F9276;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Client</div>
+          <input id="sdm-client" class="form-input" style="width:100%;box-sizing:border-box" placeholder="e.g. A&E">
+        </div>
+        <div style="display:flex;gap:10px">
+          <div style="flex:1">
+            <div style="font-size:11px;font-weight:600;color:#6F9276;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Stage</div>
+            <select id="sdm-stage" class="form-input" style="width:100%;box-sizing:border-box">
+              <option>Prospect</option><option>Active</option><option>Review</option><option>Signed</option><option>Delivered</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <div style="font-size:11px;font-weight:600;color:#6F9276;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Value ($)</div>
+            <input id="sdm-value" type="number" step="0.01" class="form-input" style="width:100%;box-sizing:border-box" placeholder="0.00">
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:600;color:#6F9276;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Notes</div>
+          <textarea id="sdm-notes" class="form-input" rows="2" style="width:100%;box-sizing:border-box;resize:vertical;font-family:inherit" placeholder="Optional description…"></textarea>
+        </div>
+      </div>
+      <div style="padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex-shrink:0">
+        <button id="sdm-delete-btn" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:12px;display:none" onclick="deleteSalesDeal()">Delete deal</button>
+        <div style="display:flex;gap:8px;margin-left:auto">
+          <button class="btn" onclick="closeSalesDealModal()">Cancel</button>
+          <button class="btn" style="background:#6F9276;border-color:#6F9276;color:#fff;font-weight:700" onclick="saveSalesDeal()">Save Deal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SALES DEAL DETAIL DRAWER (song list + per-song publisher splits) -->
+  <div id="sd-drawer" class="sd-drawer" onclick="if(event.target===this)closeSalesDealDrawer()">
+    <div class="sd-drawer-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border);flex-shrink:0">
+        <div>
+          <div style="font-size:16px;font-weight:700" id="sd-drawer-title">Deal</div>
+          <div style="font-size:11px;color:var(--text3)" id="sd-drawer-sub"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" style="font-size:11px;padding:4px 10px" onclick="openSalesDealModal(_sdDrawerDealId)"><i class="ti ti-pencil" style="font-size:11px"></i> Edit Deal</button>
+          <button onclick="closeSalesDealDrawer()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;padding:4px 8px">×</button>
+        </div>
+      </div>
+      <div style="padding:16px 24px;overflow-y:auto;flex:1">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div style="font-size:11px;font-weight:600;color:#6F9276;text-transform:uppercase;letter-spacing:.05em">Songs</div>
+          <button class="btn" style="font-size:11px;padding:3px 10px" onclick="addSalesDealSongRow()"><i class="ti ti-plus" style="font-size:11px"></i> Add Song</button>
+        </div>
+        <div id="sd-songs-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- FINANCES -->
   <div class="section" id="section-finances">
     <div class="grid-4" style="margin-bottom:16px">
@@ -2338,6 +2431,50 @@ async function runMigrations() {
     )
   `).catch(() => {})
   await pgQ(`ALTER TABLE teams ADD COLUMN IF NOT EXISTS deal_id INTEGER REFERENCES deals(deal_id) ON DELETE SET NULL`).catch(() => {})
+
+  // Sales deals (songs sold/licensed to a client -- e.g. AP450 -> A&E).
+  // Deliberately separate from deals/deal_publishers above, which is the
+  // publisher-split-template system used for real catalog titles (HAUS
+  // Standard, HAUS + Jupiter, A&E Outright). A sales deal's songs are not
+  // required to exist in the titles table -- composer_id is a soft,
+  // nullable reference for when a real composer is known, with
+  // composer_name/pro kept as plain text so a deal still displays sensibly
+  // for a song whose composer isn't in the composers table.
+  await pgQ(`
+    CREATE TABLE IF NOT EXISTS sales_deals (
+      sales_deal_id  SERIAL PRIMARY KEY,
+      name           TEXT NOT NULL,
+      client         TEXT,
+      stage          TEXT NOT NULL DEFAULT 'Prospect',
+      value          NUMERIC(12,2),
+      notes          TEXT,
+      signed_date    DATE,
+      delivered_date DATE,
+      created_at     TIMESTAMPTZ DEFAULT NOW()
+    )
+  `).catch(() => {})
+  await pgQ(`
+    CREATE TABLE IF NOT EXISTS sales_deal_songs (
+      id             SERIAL PRIMARY KEY,
+      sales_deal_id  INTEGER NOT NULL REFERENCES sales_deals(sales_deal_id) ON DELETE CASCADE,
+      name           TEXT NOT NULL,
+      composer_id    TEXT REFERENCES composers(composer_id) ON DELETE SET NULL,
+      composer_name  TEXT,
+      pro            TEXT,
+      used           BOOLEAN NOT NULL DEFAULT true,
+      created_at     TIMESTAMPTZ DEFAULT NOW()
+    )
+  `).catch(() => {})
+  await pgQ(`
+    CREATE TABLE IF NOT EXISTS sales_deal_song_publishers (
+      id                  SERIAL PRIMARY KEY,
+      sales_deal_song_id  INTEGER NOT NULL REFERENCES sales_deal_songs(id) ON DELETE CASCADE,
+      publisher_name      TEXT NOT NULL,
+      pro                 TEXT,
+      split_pct           NUMERIC(6,2),
+      enabled             BOOLEAN NOT NULL DEFAULT true
+    )
+  `).catch(() => {})
 
   // Fix incorrect split values from earlier seed runs
   await pgQ(`UPDATE deal_publishers SET split_pct=100 WHERE split_pct=50 AND deal_id IN (SELECT deal_id FROM deals WHERE name='HAUS Standard')`).catch(() => {})
@@ -4284,7 +4421,7 @@ const SECTION_TITLES = {
   catalog:'The Collection', lots:'Lots', intake:'Intake', finish:'Finish Queue', qa:'Needs Eyeballs', lotmig:'Lot Migration',
   projects:'Projects', files:'Files',
   assignments:'Assignments',
-  clients:'CLIENTS', contacts:'Contacts', deals:'Deals', finances:'Finances', ebr:'EBR', cuesheets:'Cue Sheets', royalties:'Royalties', shows:'Shows & Episodes', settings:'Settings',
+  clients:'CLIENTS', contacts:'Contacts', deals:'Deals', 'sales-deals':'Sales Deals', finances:'Finances', ebr:'EBR', cuesheets:'Cue Sheets', royalties:'Royalties', shows:'Shows & Episodes', settings:'Settings',
   'reset-requests':'Password Resets'
 }
 let currentSection = 'today'
@@ -4343,6 +4480,7 @@ function onSectionEnter(id) {
   if (id === 'contacts')  loadDayliteContacts()
   if (id === 'clients')   loadClientsSection()
   if (id === 'deals')    loadDeals()
+  if (id === 'sales-deals') loadSalesDeals()
   if (id === 'finances') renderFinances()
   if (id === 'reset-requests') loadResetRequests()
   if (id === 'settings') {
@@ -17807,38 +17945,229 @@ let intakeResults = []
 
 
 
-// ─── Deals kanban ──────────────────────────────────────────
-const DEALS_DATA = {
-  'Prospect': [
-    { title:'Disney — nature doc', meta:'5 tracks requested', val:'$4,500' },
-  ],
-  'Active': [
-    { title:'Netflix — dramatic tension', meta:'8 tracks · submitted', val:'$12,000' },
-    { title:'HBO — background license', meta:'3 tracks · negotiating', val:'$5,400' },
-  ],
-  'Review': [
-    { title:'Hulu — true crime series', meta:'6 tracks · under review', val:'$7,200' },
-  ],
-  'Signed': [
-    { title:'Apple — mood series', meta:'15 tracks · signed', val:'$22,500' },
-  ],
-  'Delivered': [
-    { title:'NBC — sports package', meta:'10 tracks · delivered', val:'$14,000' },
-    { title:'ESPN — highlight reel', meta:'4 tracks', val:'$6,000' },
-  ]
+// ─── Sales Deals kanban (sales_deals / sales_deal_songs / sales_deal_song_publishers) ──
+// Separate from the "Deals" (deals/deal_publishers) feature above, which is a
+// publisher-split-template system for real catalog titles. A sales deal's
+// songs are NOT required to exist in the titles table (e.g. AP450), and
+// edits here never touch titles/composers/team_writers.
+const SD_STAGES = ['Prospect', 'Active', 'Review', 'Signed', 'Delivered']
+let _sdDealsCache = []
+let _editingSalesDealId = null
+let _sdDrawerDealId = null
+let _sdRowId = 0
+let _sdPubRowId = 0
+
+async function loadSalesDeals() {
+  const board = document.getElementById('sd-kanban')
+  if (!board) return
+  const r = await pgQ(`
+    SELECT sd.*, COUNT(s.id) AS song_count
+    FROM sales_deals sd LEFT JOIN sales_deal_songs s ON s.sales_deal_id = sd.sales_deal_id
+    GROUP BY sd.sales_deal_id ORDER BY sd.created_at DESC
+  `)
+  if (pgFailBox(board, r, 'sales deals', 'loadSalesDeals()')) return
+  _sdDealsCache = r || []
+  renderSalesDealsBoard()
 }
 
-function renderDeals() {
-  const board = document.getElementById('kanban-board')
-  board.innerHTML = Object.entries(DEALS_DATA).map(([col, deals]) => `
+function renderSalesDealsBoard() {
+  const board = document.getElementById('sd-kanban')
+  if (!board) return
+  setHTML(board, SD_STAGES.map(stage => {
+    const deals = _sdDealsCache.filter(d => d.stage === stage)
+    return `
     <div class="kanban-col">
-      <div class="kanban-col-header">${col} <span class="kanban-count">${deals.length}</span></div>
-      ${deals.map(d => `<div class="deal-card">
-        <div class="deal-title">${d.title}</div>
-        <div class="deal-meta">${d.meta}</div>
-        <div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--text)">${d.val}</div>
+      <div class="kanban-col-header">${esc(stage)} <span class="kanban-count">${deals.length}</span></div>
+      ${deals.map(d => `<div class="deal-card" onclick="openSalesDealDrawer(${d.sales_deal_id})">
+        <div class="deal-title">${esc(d.name)}</div>
+        ${d.client ? `<div class="deal-client">${esc(d.client)}</div>` : ''}
+        <div class="deal-meta">${d.song_count} song${d.song_count != 1 ? 's' : ''}</div>
+        ${d.value != null ? `<div class="deal-value">$${Number(d.value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>` : ''}
       </div>`).join('')}
-    </div>`).join('')
+    </div>`
+  }).join(''))
+}
+
+function openSalesDealModal(dealId) {
+  _editingSalesDealId = dealId
+  const d = dealId ? _sdDealsCache.find(x => x.sales_deal_id === dealId) : null
+  document.getElementById('sd-modal-title').textContent = dealId ? 'Edit Deal' : 'New Deal'
+  document.getElementById('sdm-name').value = d?.name || ''
+  document.getElementById('sdm-client').value = d?.client || ''
+  document.getElementById('sdm-stage').value = d?.stage || 'Prospect'
+  document.getElementById('sdm-value').value = d?.value ?? ''
+  document.getElementById('sdm-notes').value = d?.notes || ''
+  document.getElementById('sdm-delete-btn').style.display = dealId ? 'block' : 'none'
+  document.getElementById('sd-modal').style.display = 'flex'
+}
+
+function closeSalesDealModal() { document.getElementById('sd-modal').style.display = 'none' }
+
+async function saveSalesDeal() {
+  const name = document.getElementById('sdm-name').value.trim()
+  if (!name) { toast('Deal name is required.', 'error'); return }
+  const client = document.getElementById('sdm-client').value.trim()
+  const stage = document.getElementById('sdm-stage').value
+  const valueRaw = document.getElementById('sdm-value').value
+  const value = valueRaw !== '' ? parseFloat(valueRaw) : null
+  const notes = document.getElementById('sdm-notes').value.trim()
+
+  let dealId = _editingSalesDealId
+  if (dealId) {
+    const r = await pgQ(`UPDATE sales_deals SET name=$1, client=$2, stage=$3, value=$4, notes=$5 WHERE sales_deal_id=$6`,
+      [name, client || null, stage, value, notes || null, dealId])
+    if (!Array.isArray(r)) { toast('Error saving deal.', 'error'); return }
+  } else {
+    const r = await pgQ(`INSERT INTO sales_deals (name, client, stage, value, notes) VALUES ($1,$2,$3,$4,$5) RETURNING sales_deal_id`,
+      [name, client || null, stage, value, notes || null])
+    if (!r || !r.length) { toast('Error creating deal.', 'error'); return }
+    dealId = r[0].sales_deal_id
+  }
+  closeSalesDealModal()
+  await loadSalesDeals()
+}
+
+async function deleteSalesDeal() {
+  const dealId = _editingSalesDealId
+  if (!dealId) return
+  if (!confirm('Delete this deal and all of its songs? This cannot be undone.')) return
+  const r = await pgQ(`DELETE FROM sales_deals WHERE sales_deal_id=$1`, [dealId])
+  if (!Array.isArray(r)) { toast('Error deleting deal.', 'error'); return }
+  closeSalesDealModal()
+  closeSalesDealDrawer()
+  await loadSalesDeals()
+}
+
+async function openSalesDealDrawer(dealId) {
+  _sdDrawerDealId = dealId
+  const d = _sdDealsCache.find(x => x.sales_deal_id === dealId)
+  document.getElementById('sd-drawer-title').textContent = d ? d.name : 'Deal'
+  document.getElementById('sd-drawer-sub').textContent = d ? [d.client, d.stage].filter(Boolean).join(' · ') : ''
+  document.getElementById('sd-drawer').classList.add('open')
+  await loadSalesDealSongs(dealId)
+}
+
+function closeSalesDealDrawer() {
+  document.getElementById('sd-drawer').classList.remove('open')
+  _sdDrawerDealId = null
+}
+
+async function loadSalesDealSongs(dealId) {
+  const wrap = document.getElementById('sd-songs-list')
+  if (!wrap) return
+  setHTML(wrap, '<div style="color:var(--text3);font-size:12px">Loading…</div>')
+  const songs = await pgQ(`SELECT * FROM sales_deal_songs WHERE sales_deal_id=$1 ORDER BY name`, [dealId])
+  if (pgFailBox(wrap, songs, 'songs', `loadSalesDealSongs(${dealId})`)) return
+  if (!songs || !songs.length) { setHTML(wrap, '<div style="color:var(--text3);font-size:12px">No songs yet. Click + Add Song.</div>'); return }
+  setHTML(wrap, songs.map(s => `
+    <div class="sd-song-row">
+      <label class="sd-toggle" title="Used">
+        <input type="checkbox" ${s.used ? 'checked' : ''} onchange="toggleSongUsed(${s.id}, this.checked)">
+        <span class="sd-slider"></span>
+      </label>
+      <div class="sd-song-name">${esc(s.name)}</div>
+      <div class="sd-song-composer">${esc(s.composer_name || s.composer_id || '—')}${s.pro ? ` (${esc(s.pro)})` : ''}</div>
+      <button class="btn" style="font-size:11px;padding:3px 8px" onclick="togglePublishersPanel(${s.id})"><i class="ti ti-percentage" style="font-size:11px"></i> Splits</button>
+      <button style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 6px" onclick="deleteDealSong(${s.id})" onmouseenter="this.style.color='#e53'" onmouseleave="this.style.color='var(--text3)'">×</button>
+    </div>
+    <div id="sd-pubs-panel-${s.id}" style="display:none;padding:6px 0 10px"></div>
+  `).join(''))
+}
+
+async function togglePublishersPanel(songId) {
+  const panel = document.getElementById(`sd-pubs-panel-${songId}`)
+  if (!panel) return
+  const isOpen = panel.style.display !== 'none'
+  if (isOpen) { panel.style.display = 'none'; return }
+  panel.style.display = 'block'
+  await loadSongPublishers(songId)
+}
+
+async function loadSongPublishers(songId) {
+  const panel = document.getElementById(`sd-pubs-panel-${songId}`)
+  if (!panel) return
+  setHTML(panel, '<div style="color:var(--text3);font-size:11px;padding-left:20px">Loading…</div>')
+  const pubs = await pgQ(`SELECT * FROM sales_deal_song_publishers WHERE sales_deal_song_id=$1 ORDER BY id`, [songId])
+  if (pgFailBox(panel, pubs, 'publisher splits', `loadSongPublishers(${songId})`)) return
+  const rows = (pubs || []).map(p => sdPubRowHtml(songId, p)).join('')
+  setHTML(panel, rows + `
+    <div style="padding-left:20px;margin-top:4px">
+      <button class="btn" style="font-size:11px;padding:3px 10px" onclick="addSongPublisherRow(${songId})"><i class="ti ti-plus" style="font-size:11px"></i> Add publisher</button>
+    </div>`)
+}
+
+function sdPubRowHtml(songId, p) {
+  return `
+    <div class="sd-pub-row" id="sd-pub-row-${p.id}">
+      <label class="sd-toggle" title="Enabled" style="width:28px;height:16px">
+        <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="toggleSongPublisherEnabled(${p.id}, this.checked)">
+        <span class="sd-slider"></span>
+      </label>
+      <input class="form-input" style="font-size:11px;padding:4px 6px" value="${esc(p.publisher_name || '')}" placeholder="Publisher name"
+        onchange="updateSongPublisherField(${p.id}, 'publisher_name', this.value)">
+      <input class="form-input" style="font-size:11px;padding:4px 6px" value="${esc(p.pro || '')}" placeholder="PRO"
+        onchange="updateSongPublisherField(${p.id}, 'pro', this.value)">
+      <input class="form-input" type="number" min="0" max="100" step="0.01" style="font-size:11px;padding:4px 6px" value="${p.split_pct ?? ''}" placeholder="%"
+        onchange="updateSongPublisherField(${p.id}, 'split_pct', this.value)">
+      <button style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:0" onclick="deleteSongPublisher(${p.id}, ${songId})" onmouseenter="this.style.color='#e53'" onmouseleave="this.style.color='var(--text3)'">×</button>
+    </div>`
+}
+
+async function addSongPublisherRow(songId) {
+  const r = await pgQ(`INSERT INTO sales_deal_song_publishers (sales_deal_song_id, publisher_name, enabled) VALUES ($1, '', true) RETURNING id`, [songId])
+  if (!r || !r.length) { toast('Error adding publisher.', 'error'); return }
+  await loadSongPublishers(songId)
+}
+
+async function toggleSongPublisherEnabled(pubId, enabled) {
+  const r = await pgQ(`UPDATE sales_deal_song_publishers SET enabled=$1 WHERE id=$2`, [enabled, pubId])
+  if (!Array.isArray(r)) toast('Error updating split.', 'error')
+}
+
+async function updateSongPublisherField(pubId, field, rawValue) {
+  if (!['publisher_name', 'pro', 'split_pct'].includes(field)) return
+  const value = field === 'split_pct' ? (rawValue !== '' ? parseFloat(rawValue) : null) : (rawValue.trim() || null)
+  const r = await pgQ(`UPDATE sales_deal_song_publishers SET ${field}=$1 WHERE id=$2`, [value, pubId])
+  if (!Array.isArray(r)) toast('Error updating split.', 'error')
+}
+
+async function deleteSongPublisher(pubId, songId) {
+  const r = await pgQ(`DELETE FROM sales_deal_song_publishers WHERE id=$1`, [pubId])
+  if (!Array.isArray(r)) { toast('Error removing publisher.', 'error'); return }
+  await loadSongPublishers(songId)
+}
+
+async function toggleSongUsed(songId, used) {
+  const r = await pgQ(`UPDATE sales_deal_songs SET used=$1 WHERE id=$2`, [used, songId])
+  if (!Array.isArray(r)) toast('Error updating song.', 'error')
+}
+
+async function addSalesDealSongRow() {
+  const dealId = _sdDrawerDealId
+  if (!dealId) return
+  const name = prompt('Song name:')
+  if (!name || !name.trim()) return
+  const composerId = (prompt('Composer ID (optional, e.g. R04):') || '').trim() || null
+  let composerName = null, pro = null
+  if (composerId) {
+    const c = await pgQ(`SELECT full_name, pro FROM composers WHERE composer_id=$1 LIMIT 1`, [composerId])
+    if (c && c.length) { composerName = c[0].full_name; pro = c[0].pro }
+  }
+  const r = await pgQ(
+    `INSERT INTO sales_deal_songs (sales_deal_id, name, composer_id, composer_name, pro, used) VALUES ($1,$2,$3,$4,$5,true)`,
+    [dealId, name.trim(), composerId, composerName, pro]
+  )
+  if (!Array.isArray(r)) { toast('Error adding song.', 'error'); return }
+  await loadSalesDealSongs(dealId)
+  await loadSalesDeals()
+}
+
+async function deleteDealSong(songId) {
+  if (!confirm('Remove this song from the deal?')) return
+  const r = await pgQ(`DELETE FROM sales_deal_songs WHERE id=$1`, [songId])
+  if (!Array.isArray(r)) { toast('Error removing song.', 'error'); return }
+  await loadSalesDealSongs(_sdDrawerDealId)
+  await loadSalesDeals()
 }
 
 // ─── Finances (real data, added 2026-11-17 -- see api.js's
