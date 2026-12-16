@@ -3999,7 +3999,23 @@ async function writeTrackToDB(trackData) {
     }
   }
 
-  // Insert mix stems; queue PRO registrations per stem
+  // Determine which PROs this title's team actually calls for (writer-aware fix,
+  // 2026-12-16 -- previously hardcoded to ['ASCAP','BMI'] for every stem regardless
+  // of who actually wrote the song, so SESAC writers never got a row and a BMI-only
+  // team got a phantom ASCAP row. See claude/handoff-2026-12-16-pro-registrations-per-writer-fix.md.
+  // Falls back to the old ASCAP+BMI default only when team_writers has no PRO data
+  // at all for this team yet, so an incomplete team never silently gets zero rows.
+  const teamWriterPros = await pgQ(
+    `SELECT DISTINCT UPPER(TRIM(pro)) AS pro FROM team_writers
+     WHERE team_id = $1 AND pro IS NOT NULL AND TRIM(pro) <> ''`,
+    [teamId]
+  )
+  const prosToRegister = (teamWriterPros && teamWriterPros.length)
+    ? teamWriterPros.map(r => r.pro)
+    : ['ASCAP', 'BMI']
+
+  // Insert mix stems; queue PRO registrations per stem -- one row per PRO this
+  // team's writers actually call for (see prosToRegister above), not a hardcoded pair
   for (const file of trackData.files) {
     const stemName = detectStemName(file)
     const stemRows = await pgQ(
@@ -4012,7 +4028,7 @@ async function writeTrackToDB(trackData) {
     )
     if (!stemRows || !stemRows.length) continue
     const mixStemId = stemRows[0].mix_stem_id
-    for (const pro of ['ASCAP', 'BMI']) {
+    for (const pro of prosToRegister) {
       await pgQ(
         `INSERT INTO pro_registrations (mix_stem_id, pro_name, status) VALUES ($1,$2,'pending')`,
         [mixStemId, pro]
