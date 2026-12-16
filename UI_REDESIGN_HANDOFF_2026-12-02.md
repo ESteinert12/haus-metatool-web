@@ -30,7 +30,9 @@ Old UI is tagged `ui-before-redesign` (= 6dac00f) — `git checkout ui-before-re
 
 ## What's DESIGN ONLY (not in code yet)
 
-Clickable mockups on Kyle's design canvas "ATMOSPHERE UI" (ask Kyle to share it):
+Clickable mockups on Kyle's design canvas "ATMOSPHERE UI" (ask Kyle to share it),
+and mirrored as static source files in this branch under
+`design/atmosphere-ui-mockups/src/` (not rendered by index.html — reference only):
 - Today with 8 tiles (The Collection, Intake, Lots, Cue Sheets, Royalties,
   Communicate, Production, Business) + ⚙ settings panel (Account, Accessibility,
   Connections, Admin incl. Password resets and Lot migration)
@@ -56,6 +58,27 @@ Clickable mockups on Kyle's design canvas "ATMOSPHERE UI" (ask Kyle to share it)
 
 Updated 2026-12-08: Collection, Track page and client library now show the
 description larger and the composer name smaller.
+
+Updated 2026-12-16: Collection and Track mockups revised again (commit
+9cd8d15 on this branch, `design/atmosphere-ui-mockups/src/Collection.dc.html`
+and `Track.dc.html`):
+- Collection: Browse now sits next to a Lot Review tab. Lot Review is a
+  placeholder for now — it's an existing tool, unchanged by this redesign
+  (pick a lot, review/edit every track shipped in it against that lot's own
+  list); only Browse is restyled here.
+- Collection: the "Needs eyeballs" submenu is relabeled to the real
+  `v_needs_eyeballs` QA categories — title_spans_folders, shared_audio,
+  stem_in_two_folders, folder_sku_not_in_titles, stub_sized_object,
+  row_without_b2_key — with a note that it's the same live view as the QA
+  page, not new per-row health logic.
+- Collection: admin tools dropdown now also lists SoundMiner and FileMaker.
+- Track: "Stems & versions" is one section of nested rows under a single SKU
+  (full mix, 60 sec, 30 sec, underscore, stems), not separate catalog titles.
+  This matches FileMaker's own convention of suffixing a stem number onto the
+  base SKU (e.g. `R48a0011_05`) and the real `mix_stems` table, which is
+  keyed by `sku_root` back to one title. An earlier draft of this mockup
+  modeled alt mixes as separate catalog rows with their own SKUs — that was
+  wrong and has been reverted.
 
 Note: the branch still has the earlier 4-group launcher; the mockups have moved
 on to 8 tiles. Porting the mockups into index.html is the next step.
