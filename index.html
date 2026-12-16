@@ -13405,6 +13405,15 @@ function renderIntakeBrowserTracks() {
       ? `<span title="${d._cloudOnly} file(s) have not downloaded from Dropbox." style="font-size:9px;font-weight:700;color:#fff;background:#c0782b;padding:1px 5px;border-radius:3px;flex-shrink:0">NOT SYNCED ${d._cloudOnly}</span>`
         + `<button id="dl-btn-${i}" onclick="event.stopPropagation();downloadDrop(${i})" title="Force Dropbox to download this drop's audio" style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px;border:1px solid #c0782b;background:#fff;color:#c0782b;cursor:pointer;flex-shrink:0">Download</button>` : ''
     const composerName = d._composerName || d.guessedID || '?'
+    // Flag when intake could not pin a real composer to this drop: either the
+    // filename yielded no guessable ID at all, or the guessed ID was looked up
+    // against `composers` and came back with nothing (_loadIntakeComposerNames
+    // sets _composerTried regardless of whether a match was found). Shown as its
+    // own badge, not folded into the dupe/sync row, so it reads at a glance
+    // before anyone opens the form -- an interim stand-in until composers submit
+    // through their own portal and this guesswork goes away.
+    const noComposerTag = !done && (!d.guessedID || (d._composerTried && !d._composerName))
+      ? `<span title="No composer could be matched for this drop -- pick the right one when filling this in." style="font-size:9px;font-weight:700;color:#fff;background:#8e44ad;padding:1px 5px;border-radius:3px;flex-shrink:0">NO COMPOSER</span>` : ''
     return `<div id="intake-tr-${i}" class="${cls.join(' ')}" onclick="loadIntakeTrackForm(${i})"
       style="${bg}">
       <div style="display:flex;align-items:center;gap:6px">
@@ -13412,7 +13421,7 @@ function renderIntakeBrowserTracks() {
         <div style="font-size:12px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>
       </div>
       <div class="intake-tr-sub" style="font-size:11px;color:#6F927E;margin-top:2px;font-weight:500">${esc(composerName)}${d.guessedTag ? ' | ' + esc(d.guessedTag) : ''}</div>
-      ${(dupeTag || cloudTag) ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:5px">${dupeTag}${cloudTag}</div>` : ''}
+      ${(dupeTag || cloudTag || noComposerTag) ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:5px">${dupeTag}${cloudTag}${noComposerTag}</div>` : ''}
     </div>`
   }).join('')
 
@@ -13436,13 +13445,16 @@ async function _loadIntakeComposerNames() {
     const rows = await pgQ(
       `SELECT composer_id, full_name FROM composers WHERE composer_id IN (${holders})`, ids)
     const byId = Object.fromEntries((rows || []).map(r => [r.composer_id, r.full_name]))
-    let changed = false
+    // Re-render unconditionally, not only when a name was found: a drop whose
+    // guessed ID matches no composer needs _composerTried on the DOM too, or
+    // the NO COMPOSER badge (see renderIntakeBrowserTracks) never appears --
+    // the lookup "succeeding" with zero rows is itself the result worth showing.
     for (const d of need) {
       d._composerTried = true
       const n = byId[d.guessedID.slice(0, 3)]
-      if (n) { d._composerName = n; changed = true }
+      if (n) d._composerName = n
     }
-    if (changed) renderIntakeBrowserTracks()
+    renderIntakeBrowserTracks()
   } finally { _composerNamesLoading = false }
 }
 
