@@ -20389,7 +20389,7 @@ function handleRefreshB2Cache() {
     { id: null, name: 'Production', grad: ['#7a2258', '#e2946b', '#1f8f5f'],
       blurb: 'Assignments', bridge: ['assignments'] },
     { id: null, name: 'Business', grad: ['#c6177e', '#6e2fc9', '#ff4fa3'],
-      blurb: 'Clients · Contacts · Deals · Finances · Password Resets', bridge: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
+      blurb: 'Clients · Contacts · Deals · Sales Deals · Finances · Password Resets', bridge: ['clients', 'contacts', 'deals', 'sales-deals', 'finances', 'reset-requests'] },
   ]
   // Sections not on a tile yet -- demoted to a plain link row under the
   // tiles (see renderLauncher) instead of disappearing.
@@ -20403,7 +20403,7 @@ function handleRefreshB2Cache() {
     today: 'quiet', settings: 'quiet', shows: 'haus', royalties: 'haus',
     catalog: 'ocean', intake: 'haus', lots: 'orchid',
     inbox: 'sunset', slack: 'sunset', schedule: 'sunset', assignments: 'berry',
-    clients: 'orchid', contacts: 'orchid', deals: 'orchid', finances: 'orchid', 'reset-requests': 'orchid',
+    clients: 'orchid', contacts: 'orchid', deals: 'orchid', 'sales-deals': 'orchid', finances: 'orchid', 'reset-requests': 'orchid',
   }
   const BRIDGE_LABEL_OVERRIDE = { qa: 'Needs Eyeballs' }
 
@@ -20431,6 +20431,7 @@ function handleRefreshB2Cache() {
     clients: 'Clients, their projects and playlists.',
     contacts: 'Daylite contacts.',
     deals: 'The deals pipeline.',
+    'sales-deals': 'Songs sold or licensed to a client, outside the main catalog.',
     finances: 'Money in and out.',
     'reset-requests': 'Pending password reset requests.',
   }
@@ -20447,7 +20448,7 @@ function handleRefreshB2Cache() {
     { name: 'The Collection', items: ['catalog', 'intake', 'finish', 'qa', 'lotmig', 'lots', 'composers', 'ebr', 'cuesheets', 'royalties', 'shows', 'files'] },
     { name: 'Communicate', items: ['inbox', 'slack', 'schedule'] },
     { name: 'Production', items: ['assignments'] },
-    { name: 'Business', items: ['clients', 'contacts', 'deals', 'finances', 'reset-requests'] },
+    { name: 'Business', items: ['clients', 'contacts', 'deals', 'sales-deals', 'finances', 'reset-requests'] },
   ]
 
   const navEl = s => document.querySelector(`#sidebar .nav-item[data-section="${s}"]`)
