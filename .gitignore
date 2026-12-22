@@ -5,6 +5,8 @@ node_modules/
 
 # Data files (work-in-progress, exports, backups)
 *.csv
+# ...except the AP450 sales-deal seed data, which needs to travel with the repo
+!data/ap450-songs.csv
 *.json
 *.bak
 *.xlsx
