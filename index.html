@@ -3853,19 +3853,43 @@ async function generateSku(composerId) {
     `SELECT composer_full_id FROM sku_sequences WHERE lower(composer_full_id) = lower($1) LIMIT 1`,
     [composerId]
   )
+  let resolvedFromTeam = false
   if (!canonRow || !canonRow.length) {
     // Also try teams table in case sequence doesn't exist yet
     const teamRow = await pgQ(
       `SELECT composer_full_id FROM teams WHERE lower(composer_full_id) = lower($1) LIMIT 1`,
       [composerId]
     )
-    if (teamRow && teamRow.length) composerId = teamRow[0].composer_full_id
+    if (teamRow && teamRow.length) { composerId = teamRow[0].composer_full_id; resolvedFromTeam = true }
   } else {
     composerId = canonRow[0].composer_full_id
+    resolvedFromTeam = true
   }
 
-  // Ensure the row exists — seed at 1 for new composers.
-  // (teams table has no next_seq column; seed from existing titles if any)
+  // ── Known-composer guard (added 2026-12-22, after a real incident) ──────
+  // generateSku() used to silently INSERT a brand-new sku_sequences row for
+  // ANY string handed to it, with zero format or existence checking. Twice
+  // now (Breachball, 2026-10-28; "Glass Saws", 2026-12-22) a typo in the
+  // Intake screen's free-text composer-ID box put the SONG TITLE into this
+  // argument instead of the composer code, and this function happily
+  // fabricated a phantom "composer" whose ID doubled as a garbage title —
+  // e.g. composerId = "S73R GLASS SAWS" produced sku_root
+  // "S73R GLASS SAWS0014". Refuse instead of silently creating a sequence
+  // for a composer that isn't already a registered team. A deliberately new
+  // composer must be registered first via the "Add Team" UI (saveNewTeam),
+  // which is where sku_sequences rows are meant to be seeded from.
+  if (!resolvedFromTeam) {
+    throw new Error(
+      `[generateSku] "${composerId}" is not a registered team (checked sku_sequences and teams, ` +
+      `case-insensitively). Refusing to auto-create a new SKU sequence for it — this is usually a ` +
+      `typo in the Intake screen's composer-ID field (e.g. the song title got typed there instead ` +
+      `of the composer code). If this really is a brand-new composer, register them first via the ` +
+      `"Add Team" button, then retry intake.`
+    )
+  }
+
+  // Ensure the row exists — seed at 1 for brand-new teams that have never had a SKU issued.
+  // (teams table has no next_seq column; this seeds the first real sequence row for them.)
   await pgQ(`
     INSERT INTO sku_sequences (composer_full_id, next_seq)
     VALUES ($1, 1)
