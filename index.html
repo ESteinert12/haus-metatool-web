@@ -3963,11 +3963,18 @@ async function writeTrackToDB(trackData) {
     if (sgRows && sgRows.length) secondaryGenreId = sgRows[0].secondary_genre_id
   }
 
-  // Resolve team_id from composer_full_id
+  // Resolve team_id from composer_full_id -- required. A title with no team_id
+  // is a data problem (composer registered without a team row, or a bad
+  // composer_full_id), not something to write silently: it previously let PRO
+  // registration fall back to a blind ASCAP+BMI guess instead of failing loudly.
+  // 2026-12-16: fail here, before anything is written, so nothing lands half-formed.
   let teamId = null
   if (trackData.composerId) {
     const tRows = await pgQ(`SELECT team_id FROM teams WHERE composer_full_id=$1 LIMIT 1`, [trackData.composerId])
     if (tRows && tRows.length) teamId = tRows[0].team_id
+  }
+  if (!teamId) {
+    throw new Error(`[writeTrackToDB] No team found for composer "${trackData.composerId}" -- refusing to write a title with a blank team_id. Register a team for this composer first.`)
   }
 
   const titleRows = await pgQ(
@@ -4023,7 +4030,24 @@ async function writeTrackToDB(trackData) {
     }
   }
 
-  // Insert mix stems; queue PRO registrations per stem
+  // Determine which PROs this title's team actually calls for (writer-aware fix,
+  // 2026-12-16 -- previously hardcoded to ['ASCAP','BMI'] for every stem regardless
+  // of who actually wrote the song, so SESAC writers never got a row and a BMI-only
+  // team got a phantom ASCAP row. See claude/handoff-2026-12-16-pro-registrations-per-writer-fix.md.
+  // teamId is guaranteed non-null here (see guard above). This fallback to
+  // ASCAP+BMI only fires when the team exists but team_writers has no PRO value
+  // set yet for any of its writers -- an incomplete team, not a missing one.
+  const teamWriterPros = await pgQ(
+    `SELECT DISTINCT UPPER(TRIM(pro)) AS pro FROM team_writers
+     WHERE team_id = $1 AND pro IS NOT NULL AND TRIM(pro) <> ''`,
+    [teamId]
+  )
+  const prosToRegister = (teamWriterPros && teamWriterPros.length)
+    ? teamWriterPros.map(r => r.pro)
+    : ['ASCAP', 'BMI']
+
+  // Insert mix stems; queue PRO registrations per stem -- one row per PRO this
+  // team's writers actually call for (see prosToRegister above), not a hardcoded pair
   for (const file of trackData.files) {
     const stemName = detectStemName(file)
     const stemRows = await pgQ(
@@ -4036,7 +4060,7 @@ async function writeTrackToDB(trackData) {
     )
     if (!stemRows || !stemRows.length) continue
     const mixStemId = stemRows[0].mix_stem_id
-    for (const pro of ['ASCAP', 'BMI']) {
+    for (const pro of prosToRegister) {
       await pgQ(
         `INSERT INTO pro_registrations (mix_stem_id, pro_name, status) VALUES ($1,$2,'pending')`,
         [mixStemId, pro]
@@ -13405,6 +13429,15 @@ function renderIntakeBrowserTracks() {
       ? `<span title="${d._cloudOnly} file(s) have not downloaded from Dropbox." style="font-size:9px;font-weight:700;color:#fff;background:#c0782b;padding:1px 5px;border-radius:3px;flex-shrink:0">NOT SYNCED ${d._cloudOnly}</span>`
         + `<button id="dl-btn-${i}" onclick="event.stopPropagation();downloadDrop(${i})" title="Force Dropbox to download this drop's audio" style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px;border:1px solid #c0782b;background:#fff;color:#c0782b;cursor:pointer;flex-shrink:0">Download</button>` : ''
     const composerName = d._composerName || d.guessedID || '?'
+    // Flag when intake could not pin a real composer to this drop: either the
+    // filename yielded no guessable ID at all, or the guessed ID was looked up
+    // against `composers` and came back with nothing (_loadIntakeComposerNames
+    // sets _composerTried regardless of whether a match was found). Shown as its
+    // own badge, not folded into the dupe/sync row, so it reads at a glance
+    // before anyone opens the form -- an interim stand-in until composers submit
+    // through their own portal and this guesswork goes away.
+    const noComposerTag = !done && (!d.guessedID || (d._composerTried && !d._composerName))
+      ? `<span title="No composer could be matched for this drop -- pick the right one when filling this in." style="font-size:9px;font-weight:700;color:#fff;background:#8e44ad;padding:1px 5px;border-radius:3px;flex-shrink:0">NO COMPOSER</span>` : ''
     return `<div id="intake-tr-${i}" class="${cls.join(' ')}" onclick="loadIntakeTrackForm(${i})"
       style="${bg}">
       <div style="display:flex;align-items:center;gap:6px">
@@ -13412,7 +13445,7 @@ function renderIntakeBrowserTracks() {
         <div style="font-size:12px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>
       </div>
       <div class="intake-tr-sub" style="font-size:11px;color:#6F927E;margin-top:2px;font-weight:500">${esc(composerName)}${d.guessedTag ? ' | ' + esc(d.guessedTag) : ''}</div>
-      ${(dupeTag || cloudTag) ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:5px">${dupeTag}${cloudTag}</div>` : ''}
+      ${(dupeTag || cloudTag || noComposerTag) ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:5px">${dupeTag}${cloudTag}${noComposerTag}</div>` : ''}
     </div>`
   }).join('')
 
@@ -13436,13 +13469,16 @@ async function _loadIntakeComposerNames() {
     const rows = await pgQ(
       `SELECT composer_id, full_name FROM composers WHERE composer_id IN (${holders})`, ids)
     const byId = Object.fromEntries((rows || []).map(r => [r.composer_id, r.full_name]))
-    let changed = false
+    // Re-render unconditionally, not only when a name was found: a drop whose
+    // guessed ID matches no composer needs _composerTried on the DOM too, or
+    // the NO COMPOSER badge (see renderIntakeBrowserTracks) never appears --
+    // the lookup "succeeding" with zero rows is itself the result worth showing.
     for (const d of need) {
       d._composerTried = true
       const n = byId[d.guessedID.slice(0, 3)]
-      if (n) { d._composerName = n; changed = true }
+      if (n) d._composerName = n
     }
-    if (changed) renderIntakeBrowserTracks()
+    renderIntakeBrowserTracks()
   } finally { _composerNamesLoading = false }
 }
 
